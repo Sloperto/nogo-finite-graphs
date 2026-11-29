@@ -1,0 +1,8 @@
+B: ok 5990  mismatch 0
+X: ok 1500  mismatch 0
+S: ok 1332  mismatch 0
+T: ok 1332  mismatch 0
+M: ok 317  mismatch 0
+N: ok 543  mismatch 0
+unreadable lines: 0
+RESULT: PASS

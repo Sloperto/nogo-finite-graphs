@@ -1,0 +1,3 @@
+# Store and check out every file byte for byte.  The certificates and verifiers are pinned by
+# SHA-256 (see README.md), so no line-ending conversion may be applied on any system.
+* -text

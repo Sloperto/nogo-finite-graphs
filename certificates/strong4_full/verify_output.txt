@@ -1,0 +1,19 @@
+certificate: certificate.txt
+  nodes                         70036
+  rank 0   nodes W      0  L      1 | reachable D8 classes      1  with |A|>=9      1  with |A|<=8      0
+  rank 1   nodes W      3  L      0 | reachable D8 classes      3  with |A|>=9      3  with |A|<=8      0
+  rank 2   nodes W     30  L      3 | reachable D8 classes     33  with |A|>=9     33  with |A|<=8      0
+  rank 3   nodes W    111  L    107 | reachable D8 classes    218  with |A|>=9    218  with |A|<=8      0
+  rank 4   nodes W   1234  L    163 | reachable D8 classes   1397  with |A|>=9   1397  with |A|<=8      0
+  rank 5   nodes W   3295  L   2083 | reachable D8 classes   5378  with |A|>=9   5378  with |A|<=8      0
+  rank 6   nodes W  15344  L   3770 | reachable D8 classes  19115  with |A|>=9  19114  with |A|<=8      1
+  rank 7   nodes W  28817  L  15075 | reachable D8 classes  45722  with |A|>=9  43892  with |A|<=8   1830
+  total    nodes W  48834  L  21202 | reachable D8 classes  71867  with |A|>=9  70036  with |A|<=8   1831
+  missing from certificate      0
+  certificate nodes unreachable 0
+  child edges to certificate    77955
+  child edges to T6 terminals   154960
+  distinct T6 terminals (D8)    73070
+  seconds                       15.6
+  errors                        0
+RESULT: PASS (0 errors)

@@ -1,0 +1,90 @@
+/-
+Strong4.A.E6 -- rank 6 엔트리 샤드 77개의 검사를 디렉터리 모양대로 모은다.
+gen_strong4.py 가 만든 파일. 손으로 고치지 않는다.
+-/
+import Strong4.Lemmas
+import Strong4.Dir.E6
+import Strong4.P.E6_001
+import Strong4.P.E6_002
+import Strong4.P.E6_003
+import Strong4.P.E6_004
+import Strong4.P.E6_005
+import Strong4.P.E6_006
+import Strong4.P.E6_007
+import Strong4.P.E6_008
+import Strong4.P.E6_009
+import Strong4.P.E6_010
+import Strong4.P.E6_011
+import Strong4.P.E6_012
+import Strong4.P.E6_013
+import Strong4.P.E6_014
+import Strong4.P.E6_015
+import Strong4.P.E6_016
+import Strong4.P.E6_017
+import Strong4.P.E6_018
+import Strong4.P.E6_019
+import Strong4.P.E6_020
+import Strong4.P.E6_021
+import Strong4.P.E6_022
+import Strong4.P.E6_023
+import Strong4.P.E6_024
+import Strong4.P.E6_025
+import Strong4.P.E6_026
+import Strong4.P.E6_027
+import Strong4.P.E6_028
+import Strong4.P.E6_029
+import Strong4.P.E6_030
+import Strong4.P.E6_031
+import Strong4.P.E6_032
+import Strong4.P.E6_033
+import Strong4.P.E6_034
+import Strong4.P.E6_035
+import Strong4.P.E6_036
+import Strong4.P.E6_037
+import Strong4.P.E6_038
+import Strong4.P.E6_039
+import Strong4.P.E6_040
+import Strong4.P.E6_041
+import Strong4.P.E6_042
+import Strong4.P.E6_043
+import Strong4.P.E6_044
+import Strong4.P.E6_045
+import Strong4.P.E6_046
+import Strong4.P.E6_047
+import Strong4.P.E6_048
+import Strong4.P.E6_049
+import Strong4.P.E6_050
+import Strong4.P.E6_051
+import Strong4.P.E6_052
+import Strong4.P.E6_053
+import Strong4.P.E6_054
+import Strong4.P.E6_055
+import Strong4.P.E6_056
+import Strong4.P.E6_057
+import Strong4.P.E6_058
+import Strong4.P.E6_059
+import Strong4.P.E6_060
+import Strong4.P.E6_061
+import Strong4.P.E6_062
+import Strong4.P.E6_063
+import Strong4.P.E6_064
+import Strong4.P.E6_065
+import Strong4.P.E6_066
+import Strong4.P.E6_067
+import Strong4.P.E6_068
+import Strong4.P.E6_069
+import Strong4.P.E6_070
+import Strong4.P.E6_071
+import Strong4.P.E6_072
+import Strong4.P.E6_073
+import Strong4.P.E6_074
+import Strong4.P.E6_075
+import Strong4.P.E6_076
+import Strong4.P.E6_077
+namespace Strong4
+open NoGo4
+
+theorem AE6 : ED6.AllP (fun t => t.all (entryCheck 6 (Dir.find ED7) (Dir.find LD7)) = true) :=
+  (allP_split (allP_split (allP_split (allP_split (allP_split (allP_split (allP_shard PE6_001) (allP_shard PE6_002)) (allP_split (allP_shard PE6_003) (allP_shard PE6_004))) (allP_split (allP_split (allP_shard PE6_005) (allP_shard PE6_006)) (allP_split (allP_shard PE6_007) (allP_split (allP_shard PE6_008) (allP_shard PE6_009))))) (allP_split (allP_split (allP_split (allP_shard PE6_010) (allP_shard PE6_011)) (allP_split (allP_shard PE6_012) (allP_split (allP_shard PE6_013) (allP_shard PE6_014)))) (allP_split (allP_split (allP_shard PE6_015) (allP_shard PE6_016)) (allP_split (allP_shard PE6_017) (allP_split (allP_shard PE6_018) (allP_shard PE6_019)))))) (allP_split (allP_split (allP_split (allP_split (allP_shard PE6_020) (allP_shard PE6_021)) (allP_split (allP_shard PE6_022) (allP_shard PE6_023))) (allP_split (allP_split (allP_shard PE6_024) (allP_shard PE6_025)) (allP_split (allP_shard PE6_026) (allP_split (allP_shard PE6_027) (allP_shard PE6_028))))) (allP_split (allP_split (allP_split (allP_shard PE6_029) (allP_shard PE6_030)) (allP_split (allP_shard PE6_031) (allP_split (allP_shard PE6_032) (allP_shard PE6_033)))) (allP_split (allP_split (allP_shard PE6_034) (allP_shard PE6_035)) (allP_split (allP_shard PE6_036) (allP_split (allP_shard PE6_037) (allP_shard PE6_038))))))) (allP_split (allP_split (allP_split (allP_split (allP_split (allP_shard PE6_039) (allP_shard PE6_040)) (allP_split (allP_shard PE6_041) (allP_shard PE6_042))) (allP_split (allP_split (allP_shard PE6_043) (allP_shard PE6_044)) (allP_split (allP_shard PE6_045) (allP_split (allP_shard PE6_046) (allP_shard PE6_047))))) (allP_split (allP_split (allP_split (allP_shard PE6_048) (allP_shard PE6_049)) (allP_split (allP_shard PE6_050) (allP_split (allP_shard PE6_051) (allP_shard PE6_052)))) (allP_split (allP_split (allP_shard PE6_053) (allP_shard PE6_054)) (allP_split (allP_shard PE6_055) (allP_split (allP_shard PE6_056) (allP_shard PE6_057)))))) (allP_split (allP_split (allP_split (allP_split (allP_shard PE6_058) (allP_shard PE6_059)) (allP_split (allP_shard PE6_060) (allP_split (allP_shard PE6_061) (allP_shard PE6_062)))) (allP_split (allP_split (allP_shard PE6_063) (allP_shard PE6_064)) (allP_split (allP_shard PE6_065) (allP_split (allP_shard PE6_066) (allP_shard PE6_067))))) (allP_split (allP_split (allP_split (allP_shard PE6_068) (allP_shard PE6_069)) (allP_split (allP_shard PE6_070) (allP_split (allP_shard PE6_071) (allP_shard PE6_072)))) (allP_split (allP_split (allP_shard PE6_073) (allP_shard PE6_074)) (allP_split (allP_shard PE6_075) (allP_split (allP_shard PE6_076) (allP_shard PE6_077))))))))
+
+end Strong4

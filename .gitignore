@@ -1,0 +1,9 @@
+.lake/
+budget_logs/
+__pycache__/
+*.pyc
+*.exe
+*.out
+*.o
+paper/build/
+.DS_Store

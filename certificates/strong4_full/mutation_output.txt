@@ -1,0 +1,21 @@
+1  W move -> losing move (child is a W node)       -> rejected | ERROR: W move does not lead to a lost position for the opponent (line 6)  board ..../..../..../B...
+2  W move -> losing move (child is a T6 terminal)  -> rejected | ERROR: W move does not lead to a lost position for the opponent (line 26149)  board ..../..../BBB./BWWW
+3  W move on an occupied point                     -> rejected | ERROR: W move is not legal (line 3005)  board ..../BB../...W/B.W.
+4  L -> W (rank 4 node)                            -> rejected | ERROR: W move does not lead to a lost position for the opponent (line 42)  board ..../..../..../WBB.
+5  L -> W (rank 7 node, T6 children)               -> rejected | ERROR: W move does not lead to a lost position for the opponent (line 7117)  board ..../..../.WW./BWBB
+6  W -> L (rank 3 node)                            -> rejected | ERROR: L node has a legal move to a position lost for the opponent (line 42)  board ..../..../..../WBB.
+7  W -> L (rank 7 node)                            -> rejected | ERROR: L node has a legal move to a position lost for the opponent (line 26149)  board ..../..../BBB./BWWW
+8  delete a rank 7 node                            -> rejected | ERROR: reachable position with |A| >= 9 is missing from the certificate  board ..../..../BBB./BWWW
+9  delete a rank 3 node                            -> rejected | ERROR: reachable position with |A| >= 9 is missing from the certificate  board ..../..../..../WBB.
+10 delete the root line                            -> rejected | ERROR: reachable position with |A| >= 9 is missing from the certificate  board ..../..../..../....
+11 insert an invalid board (group without liberty) -> rejected | ERROR: invalid position (a group without liberty) (line 70041)  board ..../..../B.../WB..
+12 insert an unbalanced board (3 black, 1 white)   -> rejected | ERROR: stone balance does not match the side to move (line 70041)  board ..../..../..B./WB.B
+13 insert a non-representative D8 image            -> rejected | ERROR: not the D8 representative (line 70041)  board WWBB/..../..../....
+14 insert a rank 7 board with |A| <= 8             -> rejected | ERROR: |A| <= 8 (T6 domain, must not be in the certificate) (line 70041)  board ..../BB../.W.B/WB.W
+15 duplicate line                                  -> rejected | ERROR: duplicate position (line 70041)  board ..../..../BWB./....
+16 coordinate e5                                   -> rejected | ERROR: malformed line 6: 1 ..../..../..../B... -> W e5
+17 one-letter coordinate                           -> rejected | ERROR: malformed line 6: 1 ..../..../..../B... -> W d
+18 unknown tag X                                   -> rejected | ERROR: malformed line 6: 1 ..../..../..../B... -> X d4
+19 trailing blank                                  -> rejected | ERROR: malformed line 6: 1 ..../..../..../B... -> W d4 
+20 wrong rank digit                                -> rejected | ERROR: stone count differs from rank (line 5005)  board B.../..../...W/WB.B
+all mutations rejected: True

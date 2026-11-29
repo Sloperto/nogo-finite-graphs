@@ -1,0 +1,28 @@
+name = "nogo_bench"
+version = "0.1.0"
+defaultTargets = ["NoGoBench"]
+
+# Stage 0: 순수 Lean 4 Core 만 쓴다. 외부 패키지 의존성 없음 (Mathlib 미사용).
+
+[[lean_lib]]
+name = "NoGoBench"
+
+[[lean_lib]]
+name = "Bench"
+globs = ["Bench.+"]
+
+# Stage 1a: 4x4 약해결의 형식 증명 라이브러리 (사양 + 건전성 정리)
+[[lean_lib]]
+name = "NoGo4"
+
+# Stage 1b: 4x4 약해결 935노드의 형식 증명 (gen_weak4.py 가 만든 샤드)
+[[lean_lib]]
+name = "Weak4"
+
+# Stage 2a: 강해결 게이트 샤드와 스모크 테스트 (gen_strong4_gate.py 가 만든 파일)
+[[lean_lib]]
+name = "Strong4Gate"
+
+# Stage 2b: 4x4 강해결 70,036 엔트리 + 73,070 T6 단말의 형식 증명 (gen_strong4.py 가 만든 모듈)
+[[lean_lib]]
+name = "Strong4"
