@@ -1,5 +1,5 @@
 % !TEX program = pdflatex
-% Version 1.0-rc -- Appendix A: repository URL, commit and tag; corrected notes on the Lean build scripts, the generated sources and the checks whose scripts are not in the repository; small accuracy fixes in Sec. 6.2 (Table 2) and Sec. 7.6; no numbering changes.
+% Version 1.0.1 -- pdflatex (TeX Live 2026) Overfull \hbox fixes in Sec. 7.3 and Sec. 7.6; zero warnings under both pdflatex and Tectonic; no numbering changes.
 \documentclass[11pt,reqno]{amsart}
 
 \usepackage[margin=1in]{geometry}
@@ -2489,7 +2489,7 @@ and to which the Lean formalisation of Section~\ref{ss:lean} refers.
 
 \subsection{Strong solution}\label{ss:strong}
 
-\emph{Format.}  Lines beginning with \texttt{\#} are comments.  Every other line of
+\emph{Format.}  Lines beginning with \texttt{\#} are comments.  Every other line of the file
 \file{strong4\_full/certificate.txt}, an \emph{entry}, gives the value of one position:
 \begin{verbatim}
 0 ..../..../..../.... -> L
@@ -2762,11 +2762,11 @@ definitions of the bit operations on natural numbers in the Lean core.  The soun
 completeness proofs in \file{NoGo4/}, and hence \texttt{nogo4x4\_weak\_solution},
 \texttt{nogo4x4\_strong\_solution} and \texttt{nogo4x4\_strong\_move\_label}, which use them, also
 depend on \texttt{Classical.choice} and \texttt{Quot.sound}.  This does not reflect any
-non-constructive step in the finite game: these axioms are brought in by lemmas of the Lean core
+nonconstructive step in the finite game: these axioms are brought in by lemmas of the Lean core
 that the automation tactics \texttt{simp}, \texttt{omega} and \texttt{simp\_all} use, and by one
 direct use of \texttt{Classical.byContradiction}, in the lemma \texttt{v1P\_iff} of
-\file{NoGo4/T6Bits.lean}.  No user-declared axiom, no \texttt{sorryAx} and no
-\texttt{Lean.ofReduceBool}, the axiom behind \texttt{native\_decide}, occurs; all three axioms are
+\file{NoGo4/T6Bits.lean}.  None of these proofs uses a user-declared axiom, \texttt{sorryAx},
+or \texttt{Lean.ofReduceBool} (the axiom behind \texttt{native\_decide}); all three axioms are
 the standard axioms of the Lean~4 core.
 
 \emph{Trusted base of the Lean proofs.}  The generators, the plain-text certificates and the Python and
