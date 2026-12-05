@@ -1,0 +1,67 @@
+Local coverage for the 4 × 4 strong certificate
+=================================================
+
+Proposed alternative to §7.3 (S2), manuscript v0.7
+
+Let a board be open if at least nine vacancies admit a legal move by at
+least one of the two colours. Suppose the file passes (S1) and (S3).
+Require a row for the empty board. For every row and every legal move by
+its player to move, require the resulting board either to have a row up
+to symmetry or to have at most eight active vacancies. This check applies
+also to moves other than the named witness move on W rows. At rank seven
+the successor condition is automatic, because every child has eight
+vacancies in total.
+
+Claim. The rows then represent exactly the reachable open orbits.
+
+Proof. Let P be a reachable open board, and take a legal history ending
+at P. By Corollary 2.4(3), the active vacancies of each prefix include
+those of P. Thus all prefixes are open. The empty board is represented.
+If a prefix is represented, its next move transports by the same board
+symmetry to a legal move of the representative. Its open successor has
+a row by the requirement above. Induction represents P. Conversely,
+each row is valid and has the correct colour counts by (S3), so it is
+reachable by Remark 2.11, and (S3) checks openness as well. (S1) and
+(S3) give one representative per listed orbit. The same decreasing-rank
+argument as in Proposition 7.3 now checks the outcomes via (S4)–(S5).
+
+Reproducible audit
+
+    c++ -O2 -std=c++20 coverage4.cpp -o coverage4
+    ./coverage4
+
+Benchmark mode constructs the eligible domain independently by enumerating
+balanced placements through rank seven and testing group liberties. It
+then checks the local condition on one representative per square-symmetry
+orbit. The rank is the number of stones. Each incidence counts a legal
+point from one parent representative, even if several points lead to the
+same child orbit.
+
+  parent rank    open rows    to listed/open   to unlisted/closed
+       0                 1                16                    0
+       1                 3                45                    0
+       2                33               461                    0
+       3               218             2,813                    0
+       4             1,397            16,525                    0
+       5             5,378            57,595                    3
+       6            19,114           175,878                7,325
+       7            43,892             automatic at this rank
+
+Ranks 0–6 have 26,144 rows and 260,661 legal-move incidences. On the
+complete domain, 253,333 incidences lead to a listed row and 7,328 require
+the child to be recognized as closed. Membership can be checked first
+because eligibility has already been checked on every listed row. These
+are coverage counts. The edge counts reported for (S4) use a different
+rule for choosing moves and should be kept separate.
+
+    ./coverage4 path/to/strong4_full/certificate.txt
+
+File mode considers only the rank and the board in each entry. It checks
+colour balance, validity, openness, orbit uniqueness, inclusion of the
+root and successor closure. Its internal representative convention accepts
+any orientation of a board. The original verifier's strict syntax,
+canonical convention, move witnesses, values and theorem leaves still
+need their own checks. We ran benchmark mode and exercised file mode on
+a generated complete domain and another with one row removed. The supplied
+manuscript was a PDF; these runs did not use the author's certificate or
+reproduce the Lean build.

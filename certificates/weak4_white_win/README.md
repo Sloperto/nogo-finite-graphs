@@ -1,151 +1,125 @@
-# 인증 증명서 — NoGo 4×4 약해결: 빈 판은 백(나중 쪽) 필승
+# Weak solution of 4x4 NoGo: the second player wins
 
-- 작성: Claude, 2026-11-25
-- 장부: **인증 증명서 장부**(PROTOCOL §6). 수기 채택 장부와 별개다.
-- 지위: **ADOPTED (2026-11-25, 인증 증명서 장부).** 사용자가 `verify_weak4.py`를 직접 실행해 해시 일치와 오류 0건을 확인했다. `certificate.txt`와 `verify_weak4.py`는 채택 시점의 해시(§6)를 그대로 유지한다.
+**Claim.** On the empty 4x4 board with Black to move, White wins.
 
-## 1. 주장과 근거의 구조
+The claim rests on three things.
 
-**주장.** 4×4 NoGo의 빈 판에서 흑이 먼저 두면 백이 이긴다.
-
-근거는 세 부분으로 나뉜다.
-
-| 부분 | 내용 | 성격 |
+| Part | Content | Kind |
 |---|---|---|
-| 증명서 `certificate.txt` | 백의 전략. 백 결정 노드 935개와 각 노드의 백 수 | 자료 |
-| 검증기 `verify_weak4.py` | 증명서가 빈 판에서 닫힌 전략이고 끝이 모두 채택 정리로 닫히는지 검사 | 기계 검사 |
-| 채택 정리 T6, T5.2(+T5.3) | 단말의 값 | 수기 장부 |
+| `certificate.txt` | A strategy of White: 935 White decision nodes with White's move at each | data |
+| `verify_weak4.py` | Checks that the certificate is a closed strategy from the empty board and that every leaf is closed by a theorem | machine check |
+| Theorems behind the leaves | Tag `T6`: the strong rule for at most eight active vacancies (Theorem 3.14 of the paper). Tag `T5.2`: pure mirroring on a position without mirror atari in its mirror reachable set (Theorem 5.5) | proved in the paper |
 
-증명서를 만드는 데는 오라클을 썼다(`gen_weak4.py`). 그러나 증명서가 옳은지는 검증기만이 판정하며, 검증기는 오라클을 읽지 않는다.
+The certificate was produced with the exhaustive solver (`gen_weak4.py`).  Whether it is correct is
+decided by the verifier alone, and the verifier reads neither the solver's tables nor any code in
+`tools/`.  Section 7.2 of the paper gives the soundness argument; the Lean 4 development in `lean/`
+proves the same statement formally.
 
-## 2. 파일
+## Files
 
-| 파일 | 역할 |
+| File | Role |
 |---|---|
-| `certificate.txt` | 증명서. 평문, 줄 하나가 백 결정 노드 하나 |
-| `verify_weak4.py` | **독립 검증기.** 표준 라이브러리만 쓰는 단일 파일. `tools/`와 값표를 읽지 않는다 |
-| `verify_output.txt` | 검증기 실행 결과 |
-| `gen_weak4.py` | 생성기(오라클 사용). 검증 대상이 아니다 |
-| `selftest_against_oracle.py`, `selftest.log` | 검증기의 T6·T5.2 구현을 값표와 대조한 자체 점검(오라클 진단 계측치) |
-| `mutation_test.py`, `mutation_output.txt` | 틀린 증명서를 검증기가 거부하는지 보는 변이 시험 |
+| `certificate.txt` | The certificate: 8 comment lines and 935 node lines |
+| `verify_weak4.py` | The verifier.  One file, standard library only |
+| `verify_output.txt` | Output of the verifier |
+| `gen_weak4.py` | Generator (uses the solver's tables and `tools/`); not part of the verification |
+| `selftest_against_oracle.py`, `selftest.log` | Comparison of the verifier's implementation of the two leaf rules with the solver's table |
+| `mutation_test.py`, `mutation_output.txt` | Mutation test: ten altered certificates, each of which the verifier must reject |
 
-## 3. 증명서 형식
+## Certificate format
 
 ```
-N0005 r3 ..../B.../...W/.B.. -> c1 | a1>N0034 a2>N0035 b2>N0036 …
+N0005 r3 ..../B.../...W/.B.. -> c1 | a1>N0034 a2>N0035 b2>N0036 ...
 N0217 r7 ..../W.../.BWB/WB.B -> c3 | T6
 N0101 r5 ..../B..B/W..W/B... -> d4 | T5.2:rot180
 ```
 
-- `이름 rank 판 -> 백의 수 | 그 뒤`.
-- 판은 4행(위)부터 1행(아래)까지, 각 행은 a열부터 d열까지 적는다. `B` 흑, `W` 백, `.` 빈점. 좌표 `a1`은 a열 1행이다.
-- 판은 D8 대칭 아래의 대표형이다(3진 부호가 가장 작은 상).
-- `|` 뒤는 셋 중 하나다.
-  - `T6`: 백의 수 직후의 판이 T6 단말이다(|A| ≤ 8, 흑 차례 패).
-  - `T5.2:<σ>`: 백의 수 직후의 판이 T5.2 단말이다(σ-반대칭이고 흉내 도달 집합에 흉내 단수가 없다).
-  - `칸>대상 …`: 백의 수 뒤 흑의 **모든** 합법 응수와 그 대상. 대상은 다음 백 결정 노드의 이름이거나, `T6`(응수 뒤의 판이 |A| ≤ 8이고 백 차례 승)이다.
+A line reads `name rank board -> White's move | continuation`.
 
-## 4. 검증기가 검사하는 것
+- The board is written from row 4 (top) to row 1 (bottom), each row from column a to column d:
+  `B` Black, `W` White, `.` vacancy.  The coordinate `a1` is column a, row 1.  The rank is the
+  number of stones.
+- Every board is the representative of its class under the eight symmetries of the square (the
+  image with the smallest base-three code).
+- The continuation is one of three things.
+  - `T6`: the position right after White's move has at most eight active vacancies, and Black, to
+    move, loses by the strong rule.
+  - `T5.2:<sigma>`: the position right after White's move is antisymmetric under the involution
+    `sigma`, and no mirror atari occurs in its mirror reachable set.
+  - `point>target ...`: *all* legal replies of Black with their targets.  A target is the name of
+    the next White decision node, or `T6` (after the reply there are at most eight active vacancies
+    and White, to move, wins).
 
-1. **루트.** 빈 판에서 흑의 모든 합법 첫수 뒤의 판이 rank 1 노드로 증명서에 있다.
-2. **각 백 결정 노드.**
-   - 판이 유효하고, 백 차례이며, D8 대표형이다.
-   - 적힌 백 수가 합법이다.
-   - 응수 목록이 흑의 합법수 전체와 **정확히** 같다.
-   - 각 응수 뒤의 판이 적힌 대상 노드의 판과 D8 아래 같거나, T6 단말이다.
-3. **비순환.** 노드에서 노드로 가는 모든 간선에서 rank가 정확히 2 늘어난다.
-4. **단말.**
-   - T6: 판의 Σ8⁺ 서명을 만들고 T6 원문 §1–§4의 집합 연산으로 값을 계산한다. |A| ≤ 8인지도 확인한다.
-   - T5.2: 판이 σ-반대칭인지 확인하고, 흉내 도달 집합 𝓜(P)를 만들어 흉내 단수가 없는지 확인한다.
+## What the verifier checks
 
-**검증기가 하지 않는 것.**
-- 값표(`values_3pow16.bin`)나 `tools/`의 코드를 읽지 않는다.
-- 판 위의 게임 트리 탐색(미니맥스)을 하지 않는다. 더 좋은 수를 찾거나 다른 수를 시험하지 않는다.
-- 증명서에 없는 노드를 스스로 만들지 않는다.
+1. **Root.** After every legal first move of Black on the empty board, the position is a rank-1
+   node of the certificate.
+2. **Every node.** The board is valid, White is to move, and the board is the representative of its
+   class.  White's move is legal.  The list of replies is exactly the set of Black's legal moves.
+   The board after each reply equals, up to symmetry, the board of the target node, or is a `T6`
+   leaf.
+3. **Acyclicity.** Along every edge from node to node the rank grows by exactly 2.
+4. **Leaves.** For `T6` the verifier builds the signature of the position and evaluates the losing
+   patterns level by level, after checking that there are at most eight active vacancies.  For
+   `T5.2` it checks antisymmetry and enumerates the mirror reachable set.
 
-**단말 계산에 대한 설명.**
-- T6 단말의 계산은 T6이 정의하는 고정된 집합족 𝒱_k, 𝓛_k를 수준 0부터 차례로 만드는 것이다. 수준 1–3은 T4의 닫힌식(φ, 피난점 링크), 수준 4–8은 𝓛_k = 𝒱_k ∖ ∂𝓛_{k−1}이다. 패턴은 |A| = 8에서 2,123개다.
-- 검증기는 수준 1–3에서 닫힌식과 그림자 형태가 같은 집합을 주는지도 매번 확인한다(T6 §4의 𝒲_k = ∂𝓛_{k−1}).
-- T6 자체가 PROTOCOL §2의 명시적 예외 아래에서 채택된 유한 지평 인코딩이다. 이 증명서는 그 한계를 그대로 물려받는다.
-- T5.2 단말의 계산은 정리의 조건(𝓜(P)에 흉내 단수가 없음)을 그대로 확인하는 1인 도달 집합의 열거다.
+The verifier does not search the game tree, does not try other moves, and does not create nodes
+that are not in the certificate.
 
-## 5. 검증기가 통과하면 주장이 따라 나오는 이유
-
-모든 노드가 백 승(백 차례)임을 rank가 큰 것부터 귀납으로 보인다. 노드 N에서 백이 적힌 수를 둔 뒤의 판을 Q(흑 차례)라 하자.
-
-- `T6`: T6 정리 (4)에 의해 Q에서 흑이 진다.
-- `T5.2`: T5.2에 의해 Q에서 순수 흉내 전략이 이기고, T5.3에 의해 Q는 백 승이다.
-- 응수 목록: 목록이 흑의 합법수 전체다(검사 2). 각 응수 뒤의 판은
-  - T6 단말이면 T6에 의해 백 승이고,
-  - 아니면 rank가 2 큰 노드의 판과 D8 아래 같다. 그 노드는 귀납 가정에 의해 백 승이고, D8 대칭은 값을 보존한다.
-
-  따라서 흑이 무엇을 두어도 백이 이긴다. 흑에게 합법수가 없으면 흑이 곧바로 진다.
-
-어느 경우든 N은 백 승이다. 빈 판에서 흑의 모든 첫수가 rank 1 노드로 가므로(검사 1) 빈 판은 백 승이다. rank는 간선마다 2씩 늘고 15를 넘지 못하므로 귀납은 닫힌다.
-
-## 6. 실행 결과
+## Results
 
 ```
 python verify_weak4.py certificate.txt
 ```
 
-| 항목 | 값 |
+| Item | Value |
 |---|---:|
-| 백 결정 노드 | **935** |
-| rank별 | rank 1: 3, rank 3: 30, rank 5: 182, rank 7: 720 |
-| 백 수 직후 T6 단말로 닫히는 노드 | 720 |
-| 백 수 직후 T5.2 단말로 닫히는 노드 | 12 |
-| 흑 응수를 전개하는 노드 | 203 |
-| 응수 간선 → 다음 노드 | 1,983 |
-| 응수 간선 → T6 단말 | 32 |
-| T6 계산 횟수 (서로 다른 판) | 632 |
-| T5.2 계산 횟수 | 12 |
-| 어디서도 가리키지 않는 노드 | 0 |
-| 소요 시간 | 약 14초 |
-| **오류** | **0** |
+| White decision nodes | 935 |
+| by rank | rank 1: 3, rank 3: 30, rank 5: 182, rank 7: 720 |
+| closed by `T6` right after White's move | 720 |
+| closed by `T5.2` right after White's move | 12 |
+| nodes with a list of replies | 203 |
+| reply edges to a node | 1,983 |
+| reply edges to a `T6` leaf | 32 |
+| `T6` evaluations (distinct boards) | 632 |
+| `T5.2` evaluations | 12 |
+| nodes not referenced | 0 |
+| errors | 0 |
 
-- rank 7의 720개 노드는 모두 백 수 한 번으로 rank 8(빈점 8개, |A| ≤ 8)의 T6 단말에 닿는다.
-- 합류는 D8 대칭만 썼다. R⁺ 동형 합류는 쓰지 않았다.
+The run takes about 15 seconds and ends with `result: PASS (0 errors)`; the exit status is 0 exactly
+when there is no error.
 
-**파일 식별 (SHA-256).**
-- `certificate.txt`: `2a24bdfdcb2eaa0f0c070b9d2f2b9b67de6b4f6b2c3325fc56b20534e01066d1`
-- `verify_weak4.py`: `c908b09f92cc760509cec063b7932113f270a59880871150b7465913ce461aa0`
+## Auxiliary checks
 
-## 7. 보조 점검
+- **Mutation test** (`python mutation_test.py`, no solver table needed): ten certificates, each
+  altered in one place (a losing move, a move on an occupied point, a deleted node, an omitted
+  reply, a swapped target, false leaf claims, a deleted root child, an altered rank), are all
+  rejected.
+- **Comparison with the solver** (`python selftest_against_oracle.py 12`, needs the solver's
+  tables): on 54,932 reachable positions with at most eight active vacancies (one symmetry class
+  in twelve) the `T6` value agrees with the table in every case; of 137 antisymmetric positions,
+  44 are won by pure mirroring, with no contradiction to the table.  This is a measurement made
+  with the solver, not part of the verification.
 
-**자체 점검 (오라클 진단 계측치).** `selftest_against_oracle.py 12`
-- T6 구현: |A| ≤ 8인 4×4 도달 국면 54,932개(대칭류 12개마다 1개)에서 값표와 불일치 0건.
-- T5.2 구현: σ-반대칭 국면 137개 중 순수 흉내 승 44개, 값표와 모순 0건.
-- 이 점검은 검증기의 일부가 아니다. 검증기의 부품이 정리를 옳게 옮겼는지 따로 확인한 것이다.
-
-**변이 시험.** `mutation_test.py`. 증명서를 한 군데씩 고친 10종을 검증기가 모두 거부했다.
-
-| # | 변이 | 검증기의 첫 오류 |
-|---|---|---|
-| 1 | rank 7 노드의 백 수를 지는 합법수로 교체 | T6에 따르면 흑이 지지 않음 |
-| 2 | 돌이 있는 칸에 백 수 | 합법수가 아님 |
-| 3 | 노드 한 줄 삭제 | 대상 노드가 없음 |
-| 4 | 흑 응수 하나 누락 | 응수 목록이 합법수 전체와 다름 |
-| 5 | 응수의 대상을 다른 노드로 교체 | 판이 대상 노드와 다름 |
-| 6 | 전개 노드를 T6 단말로 주장 | \|A\| > 8 |
-| 7 | 응수 뒤를 T6 단말로 주장 | \|A\| > 8 |
-| 8 | T5.2 단말이 아닌 판을 T5.2로 주장 | T5.2 조건 불성립 |
-| 9 | rank 1 노드 삭제 | 루트의 자식이 없음 |
-| 10 | rank 표기 변조 | 대상의 rank 불일치 |
-
-## 8. 한정
-
-- **신뢰 기반.** 이 증명서를 믿으려면 다음을 믿어야 한다: (가) 채택 정리 T6, T5.2, T5.3, (나) 검증기 코드가 규칙·서명·T6의 집합 연산·T5.2의 조건·D8 대칭을 옳게 옮겼다는 것, (다) Python 실행 환경. (나)는 형식 검증하지 않았다. 사용자 독립 검토의 대상이다.
-- **「제로-서치」의 뜻.** 검증기는 4×4 판 위에서 수를 찾지 않는다. 단말에서는 T6·T5.2가 정한 계산을 한다(§4).
-- **최소성 주장이 아니다.** 935는 R05의 휴리스틱 전략에서 나온 수다. 더 작은 증명서가 있을 수 있다.
-- **약해결이다.** 빈 판의 값과 백의 한 가지 필승 전략만 준다. 전략 밖의 국면에 대해서는 아무것도 말하지 않는다.
-- 수기 채택 장부(Θ7, T1–T7)는 이 증명서와 무관하게 그대로다.
-
-## 9. 재현
+## Reproduction
 
 ```
-python gen_weak4.py                       # 증명서 생성 (오라클 사용)
-python verify_weak4.py certificate.txt    # 검증 (오라클 미사용)
-python selftest_against_oracle.py 12      # 자체 점검
-python mutation_test.py                   # 변이 시험
+python verify_weak4.py certificate.txt    # verification (no solver table)
+python mutation_test.py                   # mutation test (no solver table)
+python gen_weak4.py                       # regenerates certificate.txt (solver tables, tools/)
+python selftest_against_oracle.py 12      # comparison with the solver (solver tables)
 ```
+
+The solver's tables are not in the repository; the root `README.md` explains how to regenerate
+them.  `gen_weak4.py` reproduces `certificate.txt` byte for byte.
+
+## Limitations
+
+- **Trusted base.** The theorems behind the two leaf rules; the verifier's code (rules of the game,
+  signature, evaluation of the losing patterns, mirror reachable set, symmetries); and the Python
+  interpreter.  The Lean 4 proof in `lean/` removes the dependence on this verifier.
+- **Not minimal.** The number 935 comes from a heuristic strategy.  A strategy with 836 decision
+  nodes is in `extras/weak4/`.
+- **Weak solution only.** The certificate gives the value of the empty board and one winning
+  strategy of White, and says nothing about positions outside this strategy.  The strong solution
+  is in `../strong4_full/`.

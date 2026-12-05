@@ -1,4 +1,4 @@
-"""R06 shared helpers (오라클 진단 계측치 — 증명 아님).
+"""R06 shared helpers (oracle diagnostic measurement, not a proof).
 
 local(d)        : R+ datum of check_rplus.datum -> local form (n, S[2], F[2], T[2], mover, pts)
                   S_c = support graph (Gamma + cliques on the false c-records), as n adjacency masks

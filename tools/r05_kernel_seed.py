@@ -1,4 +1,4 @@
-"""R05-2c: free-choice DP seeded with the mirror strategy's decision positions (reuse bias) (오라클 진단 계측치)."""
+"""R05-2c: free-choice DP seeded with the mirror strategy's decision positions (reuse bias) (oracle diagnostic measurement)."""
 import sys, json
 sys.path.insert(0, __file__.replace("\\", "/").rsplit("/", 1)[0])
 import mirror_depth as M, r05_kernel as K

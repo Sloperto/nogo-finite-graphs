@@ -1,5 +1,5 @@
 """R05-2b: mirror-based White strategies (fixed rot180 mirror / 1-swap re-pairing) on the ADOPTED and H8 horizons,
-counted as DAG nodes (position, decision) merged by D8 and by R+ class (오라클 진단 계측치)."""
+counted as DAG nodes (position, decision) merged by D8 and by R+ class (oracle diagnostic measurement)."""
 import sys, json
 from collections import Counter
 sys.path.insert(0, __file__.replace("\\", "/").rsplit("/", 1)[0])

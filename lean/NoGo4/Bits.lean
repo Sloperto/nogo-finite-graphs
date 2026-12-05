@@ -1,17 +1,17 @@
 /-
-NoGo4.Bits -- 비트마스크 함수의 기본 성질.   (Stage 1a)
+NoGo4.Bits -- basic properties of the bitmask functions.
 
-tb 를 Nat.testBit 로 옮기고, 16비트 마스크를 점 집합으로 다루는 데 필요한 보조정리를 모은다.
+Transfers tb to Nat.testBit and collects the lemmas needed to treat 16-bit masks as sets of points.
 -/
 import NoGo4.Basic
 namespace NoGo4
 
-/-! ### cond: 정의 동치가 아닌 다시쓰기 규칙
+/-! ### cond: rewrite rules that are not definitional equalities
 
-Bool.cond_true / Bool.cond_false 는 rfl 보조정리라서 simp 가 증명항 없이 (정의 동치로) 식을 바꾼다.
-그러면 커널이 `cond false a (Nat.lor A B) =?= A ||| B` 같은 검사를 떠안는데, 이때 커널은 높이가 큰
-Nat.lor (Nat.bitwise) 를 먼저 펼쳐서 A 를 계산하려 든다 (실측: 한 정리에 5초, 1 GB).
-아래 두 규칙은 rfl 꼴이 아니므로 simp 가 합동 증명항을 만들고, 커널 검사는 구문 비교로 끝난다. -/
+Bool.cond_true / Bool.cond_false are rfl lemmas, so simp rewrites with them without a proof term (by definitional
+equality).  The kernel is then left with checks such as `cond false a (Nat.lor A B) =?= A ||| B`, and there it first
+unfolds Nat.lor (Nat.bitwise), which has a large height, in order to compute A (measured: 5 s and 1 GB for one theorem).
+The two rules below are not of rfl form, so simp builds a congruence proof term and the kernel check is a syntactic comparison. -/
 
 theorem cond_t {α : Type} (a b : α) : (bif true then a else b) = a := Eq.trans rfl rfl
 
@@ -54,7 +54,7 @@ theorem bit_eq (p : Nat) : bit p = 2 ^ p := by
 theorem testBit_bit (p i : Nat) : (bit p).testBit i = decide (p = i) := by
   rw [bit_eq, Nat.testBit_two_pow]
 
-/-! ### 16비트 마스크 -/
+/-! ### 16-bit masks -/
 
 theorem testBit_of_lt16 {x i : Nat} (hx : x < 65536) (hi : 16 ≤ i) : x.testBit i = false := by
   apply Nat.testBit_lt_two_pow
@@ -100,7 +100,7 @@ theorem xor_lt {x y : Nat} (hx : x < 65536) (hy : y < 65536) : x ^^^ y < 65536 :
   have := Nat.xor_lt_two_pow (n := 16) (by simpa using hx) (by simpa using hy)
   simpa using this
 
-/-- 부분집합 관계 (비트 단위). -/
+/-- The subset relation (bitwise). -/
 def Sub (x y : Nat) : Prop := ∀ i, x.testBit i = true → y.testBit i = true
 
 theorem Sub.refl (x : Nat) : Sub x x := fun _ h => h
@@ -128,13 +128,13 @@ theorem Sub.antisymm {x y : Nat} (h1 : Sub x y) (h2 : Sub y x) : x = y := by
     | false => rfl
     | true => have := h2 i hy; rw [hx] at this; cases this
 
-/-! ### 16 가지 경우 나누기 -/
+/-! ### Case split into 16 cases -/
 
 theorem cases16 {i : Nat} (hi : i < 16) :
     i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨
     i = 8 ∨ i = 9 ∨ i = 10 ∨ i = 11 ∨ i = 12 ∨ i = 13 ∨ i = 14 ∨ i = 15 := by omega
 
-/-! ### cnt: 원소 수 -/
+/-! ### cnt: number of elements -/
 
 theorem cnt_le (x : Nat) : ∀ k, cnt x k ≤ k
   | 0 => Nat.le_refl 0
@@ -178,7 +178,7 @@ theorem cnt_pos {x : Nat} {j : Nat} (h : x.testBit j = true) : ∀ k, j < k → 
     · have ih := cnt_pos h k (by omega)
       cases tb x k <;> simp <;> omega
 
-/-- 진부분집합이면 원소 수가 는다. -/
+/-- Along a proper inclusion the number of elements grows. -/
 theorem cnt_lt_of_ne {x y : Nat} (h : Sub x y) (hy : y < 65536) (hne : x ≠ y) : cnt x 16 < cnt y 16 := by
   have hx : x < 65536 := h.lt hy
   have : ∃ j, j < 16 ∧ x.testBit j = false ∧ y.testBit j = true := by
@@ -196,9 +196,9 @@ theorem cnt_lt_of_ne {x y : Nat} (h : Sub x y) (hy : y < 65536) (hne : x ≠ y) 
   obtain ⟨j, hj, hxj, hyj⟩ := this
   exact cnt_lt h hxj hyj 16 hj
 
-/-! ### 고정점 반복 -/
+/-! ### Iteration to a fixed point -/
 
-/-- F 를 고정점이 나올 때까지 (연료 한도 안에서) 반복한다. -/
+/-- Iterates F until a fixed point appears (within the fuel limit). -/
 def iter (F : Nat → Nat) : Nat → Nat → Nat
   | 0, x => x
   | f+1, x => bif Nat.beq (F x) x then x else iter F f (F x)
@@ -214,7 +214,7 @@ theorem iter_fix_aux (F : Nat → Nat) (hinfl : ∀ x, Sub x (F x)) (hbd : ∀ x
       have ih := iter_fix_aux F hinfl hbd f (F x) (hbd x hx) (by omega)
       simp [beq_eq_decide, hfx, ih]
 
-/-- 연료 16 이면 고정점에 닿는다. -/
+/-- Fuel 16 reaches a fixed point. -/
 theorem iter_fix (F : Nat → Nat) (hinfl : ∀ x, Sub x (F x)) (hbd : ∀ x, x < 65536 → F x < 65536)
     (h0 : F 0 = 0) (x : Nat) (hx : x < 65536) : F (iter F 16 x) = iter F 16 x := by
   by_cases hz : x = 0
@@ -241,7 +241,7 @@ theorem iter_lt (F : Nat → Nat) (hbd : ∀ x, x < 65536 → F x < 65536) : ∀
     | true => exact hx
     | false => exact iter_lt F hbd f (F x) (hbd x hx)
 
-/-- 반복의 불변식: P 가 x 에서 성립하고 F 가 P 를 보존하면 결과에서도 성립한다. -/
+/-- Invariant of the iteration: if P holds at x and F preserves P, then P holds at the result. -/
 theorem iter_inv (F : Nat → Nat) (P : Nat → Prop) (hP : ∀ x, P x → P (F x)) : ∀ f x, P x → P (iter F f x)
   | 0, _, hx => hx
   | f+1, x, hx => by

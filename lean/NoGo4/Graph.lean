@@ -1,8 +1,8 @@
 /-
-NoGo4.Graph -- 격자 이웃, 도달 관계, 채움(grow)의 올바름, 활로 판정.   (Stage 1a)
+NoGo4.Graph -- grid neighbours, reachability, correctness of the fill (grow), liberty test.
 
-마스크 수준의 관계 모형이다.  점은 자연수 0..15, 돌 집합은 마스크, 도달은 귀납 술어 Reach.
-사양(NoGo4.Spec)과는 NoGo4.Bridge 에서 잇는다.
+A relational model at the level of masks.  Points are natural numbers 0..15, sets of stones are masks, reachability is the inductive predicate Reach.
+The link with the specification (NoGo4.Spec) is made in NoGo4.Bridge.
 -/
 import NoGo4.Bits
 namespace NoGo4
@@ -17,10 +17,10 @@ theorem testBit_ffff (i : Nat) : (65535 : Nat).testBit i = decide (i < 16) := by
   have : (65535 : Nat) = 2 ^ 16 - 1 := by decide
   rw [this, Nat.testBit_two_pow_sub_one]
 
-/-- 상수의 비트를 계산할 수 있는 꼴로 바꾼다 (c 를 명시해서 쓴다). -/
+/-- Rewrites the bit of a constant into a computable form (used with c given explicitly). -/
 theorem litBit (c i : Nat) : c.testBit i = decide (c / 2 ^ i % 2 = 1) := Nat.testBit_eq_decide_div_mod_eq
 
-/-- 격자의 4-이웃 (점 번호 0..15, 행 = p / 4). -/
+/-- The 4-neighbours of the grid (point numbers 0..15, row = p / 4). -/
 def AdjN (p q : Nat) : Prop :=
   p < 16 ∧ q < 16 ∧ ((p / 4 = q / 4 ∧ (p + 1 = q ∨ q + 1 = p)) ∨ p + 4 = q ∨ q + 4 = p)
 
@@ -80,9 +80,9 @@ theorem nbr_spec {x i : Nat} (hx : x < 65536) (hi : i < 16) :
 
 theorem nbr_zero : nbr 0 = 0 := by decide
 
-/-! ### 도달 관계 -/
+/-! ### Reachability -/
 
-/-- p 에서 출발해 st 의 점만 밟으며 q 에 닿는다 (p 자신은 st 에 속하지 않아도 된다). -/
+/-- Starting from p, one reaches q by stepping only on points of st (p itself need not belong to st). -/
 inductive Reach (st : Nat) : Nat → Nat → Prop
   | refl (p : Nat) : Reach st p p
   | step {p q r : Nat} : Reach st p q → AdjN q r → st.testBit r = true → Reach st p r
@@ -118,7 +118,7 @@ theorem Reach.lt {st p q : Nat} (h : Reach st p q) (hp : p < 16) : q < 16 := by
 
 /-! ### grow -/
 
-/-- 채움의 한 걸음. -/
+/-- One step of the fill. -/
 def growStep (st x : Nat) : Nat := x ||| (nbr x &&& st)
 
 theorem grow_eq_iter : ∀ (f st x : Nat), grow f st x = iter (growStep st) f x
@@ -144,7 +144,7 @@ theorem grow_sub (f st x : Nat) : Sub x (grow f st x) := by
   rw [grow_eq_iter]
   exact iter_sub _ (growStep_infl st) f x
 
-/-- 채움의 결과에 든 점은 씨앗에서 st 를 따라 닿는다. -/
+/-- A point in the result of the fill is reached from the seed along st. -/
 theorem grow_sound {f st x : Nat} (hx : x < 65536) {r : Nat} (h : (grow f st x).testBit r = true) :
     ∃ p, x.testBit p = true ∧ Reach st p r := by
   rw [grow_eq_iter] at h
@@ -165,7 +165,7 @@ theorem grow_sound {f st x : Nat} (hx : x < 65536) {r : Nat} (h : (grow f st x).
     f x ⟨hx, fun r hr => ⟨r, hr, Reach.refl r⟩⟩
   exact key.2 r h
 
-/-- 연료 16 의 채움은 씨앗에서 st 를 따라 닿는 점을 모두 담는다. -/
+/-- The fill with fuel 16 contains every point reached from the seed along st. -/
 theorem grow_complete {st x : Nat} (hx : x < 65536) {p r : Nat} (hp : x.testBit p = true)
     (h : Reach st p r) : (grow 16 st x).testBit r = true := by
   have hfix : growStep st (grow 16 st x) = grow 16 st x := by
@@ -180,12 +180,12 @@ theorem grow_complete {st x : Nat} (hx : x < 65536) {p r : Nat} (hp : x.testBit 
     simp only [Nat.testBit_or, Nat.testBit_and, Bool.or_eq_true, Bool.and_eq_true]
     exact Or.inr ⟨(nbr_spec hg hadj.lt_right).2 ⟨_, hadj, ih⟩, hr⟩
 
-/-! ### 활로 -/
+/-! ### Liberties -/
 
-/-- st 의 돌 s 가 속한 군에 e 쪽 활로가 있다. -/
+/-- The group of the stone s of st has a liberty in e. -/
 def HasLibM (st e s : Nat) : Prop := ∃ t x, Reach st s t ∧ AdjN t x ∧ e.testBit x = true
 
-/-- st 의 모든 돌이 활로 있는 군에 속한다. -/
+/-- Every stone of st belongs to a group with a liberty. -/
 def AliveM (st e : Nat) : Prop := ∀ s, st.testBit s = true → HasLibM st e s
 
 theorem alive_iff {st e : Nat} (hst : st < 65536) (he : e < 65536) : alive st e = true ↔ AliveM st e := by

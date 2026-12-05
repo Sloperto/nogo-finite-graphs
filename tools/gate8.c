@@ -1,4 +1,4 @@
-/* gate8.c — NoGo8+ gate diagnostic on arbitrary finite simple graphs (오라클 진단 계측치 — 증명 아님).
+/* gate8.c — NoGo8+ gate diagnostic on arbitrary finite simple graphs (oracle diagnostic measurement, not a proof).
  *
  * Input lines (stdin):
  *   G <bm> <wm> <expect> <weight> <rank>          4x4 grid position (expect 1 WIN / 2 LOSE for mover, from oracle4)

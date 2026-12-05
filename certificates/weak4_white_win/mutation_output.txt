@@ -1,11 +1,11 @@
-1 지는 백 수로 교체 (N0217)                         -> 거부됨 | 오류: N0217 (줄 225): T6 에 따르면 흑이 지지 않음
-2 돌이 있는 칸에 백 수 (N0006)                       -> 거부됨 | 오류: N0006 (줄 14): 백 c1 는 합법수가 아님
-3 노드 한 줄 삭제                                  -> 거부됨 | 오류: N0088 (줄 96): 흑 a1 의 대상 N0401 가 없음
-4 흑 응수 하나 누락 (N0001)                         -> 거부됨 | 오류: N0001 (줄 9): 흑 응수 목록이 합법수 전체와 다름 (증명서 ['a2', 'a3', 'a4', 'b1', 'b2', 'b3', 'b4', 'c2', 'c3', 'c4', 'd1', '
-5 응수 대상 바꿔치기 (N0001)                         -> 거부됨 | 오류: N0001 (줄 9): 흑 b1 뒤의 판이 N0900 의 판과 (D8 아래) 다름
-6 |A| > 8 인 판을 T6 단말로 주장 (N0001)             -> 거부됨 | 오류: N0001 (줄 9): T6 단말이라 했으나 |A| > 8
-7 응수 뒤를 T6 단말로 주장 (N0001)                    -> 거부됨 | 오류: N0001 (줄 9): 흑 b1 뒤가 T6 단말이라 했으나 |A| > 8
-8 T5.2 단말로 주장 (N0001)                        -> 거부됨 | 오류: N0001 (줄 9): T5.2 조건이 성립하지 않음
-9 rank 1 노드 삭제                               -> 거부됨 | 오류: 루트: 흑 a1 뒤의 판이 증명서에 없음
-10 rank 표기 변조                                -> 거부됨 | 오류: N0012 (줄 20): N0041 의 rank 가 5 가 아님
-모든 변이 거부: True
+1 White move replaced by a losing move (N0217)       -> rejected | error: N0217 (line 225): by T6, Black does not lose
+2 White move on an occupied point (N0006)            -> rejected | error: N0006 (line 14): White c1 is not a legal move
+3 one node line deleted                              -> rejected | error: N0088 (line 96): after Black a1 the target N0401 does not exist
+4 one Black reply omitted (N0001)                    -> rejected | error: N0001 (line 9): the list of Black replies differs from the set of legal moves (certificate ['a2', 'a3',
+5 target of a reply swapped (N0001)                  -> rejected | error: N0001 (line 9): the board after Black b1 differs (under D8) from the board of N0900
+6 board with |A| > 8 claimed as a T6 terminal (N0001) -> rejected | error: N0001 (line 9): claimed as a T6 terminal, but |A| > 8
+7 position after a reply claimed as T6 (N0001)       -> rejected | error: N0001 (line 9): after Black b1 claimed as a T6 terminal, but |A| > 8
+8 claimed as a T5.2 terminal (N0001)                 -> rejected | error: N0001 (line 9): the condition of T5.2 does not hold
+9 rank-1 node deleted                                -> rejected | error: root: the board after Black a1 is not in the certificate
+10 rank label altered                                -> rejected | error: N0012 (line 20): the rank of N0041 is not 5
+all mutations rejected: True

@@ -1,5 +1,5 @@
 """R04-2b: how often does the R+ datum of an open position (rank <= 8) split into non-interacting parts?
-(오라클 진단 계측치) Parts = components of the graph on A with edges from Gamma and from co-membership in any
+(oracle diagnostic measurement) Parts = components of the graph on A with edges from Gamma and from co-membership in any
 false record of either colour.  By T3 Theorem V validity factorises over parts, so the game is a disjunctive sum.
 """
 import sys, struct

@@ -1,4 +1,4 @@
-"""R06 item 3: fixed partial-placement (sub-template) patches on the residual, ranks 5-7 (오라클 진단 계측치 — 증명 아님).
+"""R06 item 3: fixed partial-placement (sub-template) patches on the residual, ranks 5-7 (oracle diagnostic measurement, not a proof).
 
 Universe : reachable 4x4 positions of rank 5, 6, 7 with |A| >= 9 (the residual), as D8 orbits weighted by orbit size.
 Templates (each taken up to D8, the rank is part of the template):

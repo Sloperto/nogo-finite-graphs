@@ -1,4 +1,4 @@
-"""R04-2: equivalent / dominated moves in open positions rank <= 8 (오라클 진단 계측치 — 증명 아님).
+"""R04-2: equivalent / dominated moves in open positions rank <= 8 (oracle diagnostic measurement, not a proof).
 
 For each D8 orbit representative P (rank <= 8) with mover X and legal moves L:
   (E1) D8-equivalent moves: children with the same canonical position (stabiliser of P).

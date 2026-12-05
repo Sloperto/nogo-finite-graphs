@@ -1,4 +1,4 @@
-"""Signature sufficiency test for the NoGo8+ design (오라클 진단 계측치 — 증명 아님).
+"""Signature sufficiency test for the NoGo8+ design (oracle diagnostic measurement, not a proof).
 
 Sigma_k(P) on the active set A (|A| <= 8):
   - point labels (u in T_B, u in T_W)                      [R+ safe sets, frozen contact folded in]

@@ -1,9 +1,9 @@
 /-
-NoGo4.T6Game -- 스칼라 T6 의 건전성 (T6 1단계의 뒷부분).   (Stage 1a)
+NoGo4.T6Game -- soundness of the scalar T6 (second part of step 1 of T6).
 
-활성점이 8개 이하인 유효한 판에서, 이후의 모든 합법수는 활성점이고 (legal_persist),
-돌을 더 놓은 판의 유효성은 validS 가 정확히 판정한다 (validS_eq).  그래서 활성점 위의 미니맥스
-loseS 가 사양의 Wins / Loses 와 일치한다:
+On a valid board with at most 8 active points every later legal move is an active point (legal_persist),
+and the validity of a board with additional stones is decided exactly by validS (validS_eq).  Hence the minimax
+loseS on the active points agrees with Wins / Loses of the specification:
 
   t6MoverLosesS_sound : okBoard b w → t6MoverLosesS b w blk = true → Loses (toBoard b w) (col blk)
   t6MoverWinsS_sound  : okBoard b w → t6MoverWinsS b w blk = true  → Wins  (toBoard b w) (col blk)
@@ -41,9 +41,9 @@ theorem empty_of_free {b w cb cw p : Nat} (hb : b.testBit p = false) (hw : w.tes
   rw [Nat.testBit_or, Nat.testBit_or, Nat.testBit_or, hb, hw]
   cases hc : cb.testBit p <;> cases hd : cw.testBit p <;> simp_all
 
-/-! ### 패턴에 돌 하나 더 놓기 -/
+/-! ### Placing one more stone on a pattern -/
 
-/-- 패턴의 불변식: 활성점 위에 있고 서로소다. -/
+/-- Invariant of a pattern: it lies on the active points and its two parts are disjoint. -/
 structure PatInv (A cb cw : Nat) : Prop where
   hcb : Sub cb A
   hcw : Sub cw A
@@ -89,7 +89,7 @@ theorem putM_ext (b w cb cw : Nat) (blk : Bool) (p : Nat) :
   · exact ⟨rfl, Nat.or_assoc w cw (bit p)⟩
   · exact ⟨Nat.or_assoc b cb (bit p), rfl⟩
 
-/-! ### loseS 의 펼침 -/
+/-! ### Unfolding loseS -/
 
 theorem loseS_zero (b w A : Nat) (blk : Bool) (cb cw : Nat) :
     loseS b w A 0 blk cb cw = validS b w A cb cw := by
@@ -116,9 +116,9 @@ theorem loseS_valid {b w A f : Nat} {blk : Bool} {cb cw : Nat} (h : loseS b w A 
   | zero => rw [loseS_zero] at h; exact h
   | succ f => rw [loseS_succ, cond_and_iff] at h; exact h.1
 
-/-! ### 미니맥스의 건전성 -/
+/-! ### Soundness of the minimax -/
 
-/-- 활성점 집합 A 에 대한 가정. -/
+/-- The hypotheses on the set A of active points. -/
 structure ActCtx (b w A : Nat) : Prop where
   hok : OkM b w
   hA : A < 65536
@@ -127,8 +127,8 @@ structure ActCtx (b w A : Nat) : Prop where
   hpers : ∀ (cb cw : Nat) (blk : Bool) (q : Nat), OkM (b ||| cb) (w ||| cw) → q < 16 →
       legalAt (b ||| cb) (w ||| cw) blk q = true → A.testBit q = true
 
-/-- 8활성점 규칙 (Theorem 3.14): 패턴 (cb, cw) 에서 loseS 가 참이면 둘 차례인 쪽이 지고,
-    판이 유효한데 loseS 가 거짓이면 둘 차례인 쪽이 이긴다. -/
+/-- The rule for eight active vacancies (Theorem 3.14 of the paper): if loseS is true at the pattern (cb, cw) the side to move loses,
+    and if the board is valid and loseS is false the side to move wins. -/
 theorem loseS_sound {b w A : Nat} (c : ActCtx b w A) :
     ∀ (f : Nat) (blk : Bool) (cb cw : Nat), PatInv A cb cw → f + cnt (cb ||| cw) 16 = cnt A 16 →
       (loseS b w A f blk cb cw = true → Loses (toBoard (b ||| cb) (w ||| cw)) (col blk)) ∧
@@ -209,7 +209,7 @@ theorem loseS_sound {b w A : Nat} (c : ActCtx b w A) :
             toBoard_put (p := ⟨p, hp⟩) blk hemp] at ih
           exact ih
 
-/-! ### 스칼라 T6 의 건전성 -/
+/-! ### Soundness of the scalar T6 -/
 
 theorem actCtx_active {b w : Nat} (hok : OkM b w) (h8 : cnt (activeMask b w) 16 ≤ 8) :
     ActCtx b w (activeMask b w) :=
@@ -222,7 +222,7 @@ theorem patInv_zero (A : Nat) : PatInv A 0 0 :=
 
 theorem cnt_zero_or : cnt (0 ||| 0) 16 = 0 := by decide
 
-/-- 스칼라 T6 (선수 패) 의 건전성. -/
+/-- Soundness of the scalar T6 (mover loses). -/
 theorem t6MoverLosesS_sound {b w : Nat} {blk : Bool} (hok : okBoard b w = true)
     (h : t6MoverLosesS b w blk = true) : Loses (toBoard b w) (col blk) := by
   obtain ⟨hokM, _⟩ := okBoard_iff.1 hok
@@ -235,7 +235,7 @@ theorem t6MoverLosesS_sound {b w : Nat} {blk : Bool} (hok : okBoard b w = true)
   rw [Nat.or_zero, Nat.or_zero] at key
   exact key
 
-/-- 스칼라 T6 (선수 승) 의 건전성. -/
+/-- Soundness of the scalar T6 (mover wins). -/
 theorem t6MoverWinsS_sound {b w : Nat} {blk : Bool} (hok : okBoard b w = true)
     (h : t6MoverWinsS b w blk = true) : Wins (toBoard b w) (col blk) := by
   obtain ⟨hokM, hval⟩ := okBoard_iff.1 hok

@@ -1,12 +1,12 @@
 /-
-NoGo4.T6Static -- 정적 유효성 정리 (T6 1단계의 앞부분).   (Stage 1a)
+NoGo4.T6Static -- the static validity theorem (first part of step 1 of T6).
 
-유효한 판 (b, w) 의 활성점 위에 돌 (cb, cw) 를 더 놓은 판이 유효한지는, 원래 판에서 읽은 자료
-(군의 활로 libs, 지지 집합 supp) 와 패턴 (cb, cw) 만으로 판정된다:
+Whether the board obtained from a valid board (b, w) by placing additional stones (cb, cw) on its active points is valid
+is decided by the data read from the original board (liberties libs of the groups, support sets supp) and the pattern (cb, cw) alone:
 
   validS_eq : validS b w A cb cw = valid (b ||| cb) (w ||| cw)
 
-또 합법수는 돌을 빼도 합법이므로 (valid_mono), 돌을 더 놓은 판의 합법수는 모두 활성점이다 (legal_persist).
+Moreover a legal move stays legal when stones are removed (valid_mono), so every legal move of the board with additional stones is an active point (legal_persist).
 -/
 import NoGo4.Loops
 import NoGo4.StepSound
@@ -25,8 +25,8 @@ theorem sub_or_mid (x y z : Nat) : Sub (x ||| z) ((x ||| y) ||| z) := by
   · exact Or.inl (Or.inl h)
   · exact Or.inr h
 
-/-- 정의에 적힌 원시 꼴의 빈 점 마스크는 emp 다.
-    (rfl 로 증명하면 커널이 emp 가 아니라 Nat.xor 를 먼저 펼쳐 깊은 재귀에 빠진다.) -/
+/-- The vacancy mask in the primitive form written in the definitions is emp.
+    (Proved by rfl, the kernel would unfold Nat.xor rather than emp first and fall into a deep recursion.) -/
 theorem emp_raw (b w : Nat) : Nat.xor 0xFFFF (Nat.lor b w) = emp b w := by
   unfold emp
   rw [rw_xor, rw_or]
@@ -36,9 +36,9 @@ theorem emp_spec {b w : Nat} (hok : OkM b w) {i : Nat} (h : (emp b w).testBit i 
   rw [testBit_emp hok] at h
   cases hb : b.testBit i <;> cases hw : w.testBit i <;> simp_all
 
-/-! ### 유효성은 돌을 빼도 유지된다 -/
+/-! ### Validity is preserved when stones are removed -/
 
-/-- st' 안의 길은 st 안의 길이거나, st 를 벗어나는 첫 점 (e 의 점) 이 활로가 된다. -/
+/-- A path inside st' is a path inside st, or the first point where it leaves st (a point of e) is a liberty. -/
 theorem reach_restrict {st st' e : Nat}
     (hnew : ∀ s, s < 16 → st'.testBit s = true → st.testBit s = false → e.testBit s = true) :
     ∀ {p t : Nat}, Reach st' p t → Reach st p t ∨ HasLibM st e p := by
@@ -62,7 +62,7 @@ theorem aliveM_mono {st st' e e' : Nat} (hs : Sub st st')
   · exact ⟨t, x, h1, hadj, he x hadj.lt_right hx⟩
   · exact h1
 
-/-- 유효한 판에서 돌을 빼도 유효하다. -/
+/-- Removing stones from a valid board leaves it valid. -/
 theorem valid_mono {b w b' w' : Nat} (h' : OkM b' w') (hb : Sub b b') (hw : Sub w w')
     (hv : valid b' w' = true) : OkM b w ∧ valid b w = true := by
   have hok : OkM b w := ⟨hb.lt h'.hb, hw.lt h'.hw,
@@ -89,7 +89,7 @@ theorem valid_mono {b w b' w' : Nat} (h' : OkM b' w') (hb : Sub b b') (hw : Sub 
     | false => rfl
     | true => have := disj_bit h'.disj hbs; rw [h1] at this; cases this
 
-/-! ### 활성점 -/
+/-! ### Active points -/
 
 theorem active_iff {b w q : Nat} :
     (activeMask b w).testBit q = true ↔
@@ -123,7 +123,7 @@ theorem active_sub_emp {b w : Nat} (hok : OkM b w) : Sub (activeMask b w) (emp b
   rw [emp_iff hok hq16]
   exact hemp
 
-/-- 활성점 위에 서로소로 돌을 더 놓은 마스크도 판이다. -/
+/-- The masks with disjoint additional stones on active points are again a board. -/
 theorem okM_ext {b w A cb cw : Nat} (hok : OkM b w) (hA : A < 65536) (hAe : Sub A (emp b w))
     (hcb : Sub cb A) (hcw : Sub cw A) (hd : cb &&& cw = 0) : OkM (b ||| cb) (w ||| cw) :=
   ⟨or_lt hok.hb (hcb.lt hA), or_lt hok.hw (hcw.lt hA),
@@ -137,7 +137,7 @@ theorem okM_ext {b w A cb cw : Nat} (hok : OkM b w) (hA : A < 65536) (hAe : Sub 
         | true => have := (emp_spec hok (hAe i (hcw i hc))).2.1; rw [hi] at this; cases this
       · exact ⟨(emp_spec hok (hAe i (hcb i hi))).2.2, disj_bit hd hi⟩)⟩
 
-/-- 돌을 더 놓은 판의 합법수는 원래 판에서도 합법이다: 활성점이다. -/
+/-- A legal move of the board with additional stones is legal on the original board as well: it is an active point. -/
 theorem legal_persist {b w cb cw : Nat} (hok' : OkM (b ||| cb) (w ||| cw))
     {blk : Bool} {q : Nat} (hq : q < 16) (h : legalAt (b ||| cb) (w ||| cw) blk q = true) :
     (activeMask b w).testBit q = true := by
@@ -162,7 +162,7 @@ theorem legal_persist {b w cb cw : Nat} (hok' : OkM (b ||| cb) (w ||| cw))
   · exact Or.inr hleg
   · exact Or.inl hleg
 
-/-! ### libs, supp 의 뜻 -/
+/-! ### The meaning of libs and supp -/
 
 theorem libs_spec {st e p s : Nat} (hp : p < 16) :
     (libs st e p).testBit s = true ↔ e.testBit s = true ∧ ∃ q, Reach st p q ∧ AdjN q s := by
@@ -218,7 +218,7 @@ theorem supp_spec {st e v s : Nat} (hv : v < 16) :
       rw [testBit_cond_zero, testBit_cond_zero, tb_eq, tb_eq]
       exact ⟨h1, h2, h3⟩
 
-/-- v 의 지지 집합의 점 s 는, 돌을 더 놓은 판에서 v 의 군에 닿아 있다. -/
+/-- A point s of the support set of v touches the group of v on the board with the additional stones. -/
 theorem supp_reach {st e C v s : Nat} (hv : v < 16) (h : (supp st e v).testBit s = true) :
     ∃ q, Reach (st ||| C) v q ∧ AdjN q s := by
   rcases (supp_spec hv).1 h with h | ⟨p, hp, hst, hlv, hls⟩
@@ -258,7 +258,7 @@ theorem recFalse_false {st e A p : Nat} (hA : A < 65536) (h : recFalse st e A p 
   obtain ⟨hs, hAs⟩ := (compl16_iff hA).1 hu.2
   exact ⟨u, hu.1, hs, hAs⟩
 
-/-! ### 정적 유효성의 구성 요소 -/
+/-! ### Components of static validity -/
 
 theorem v1S_iff {st e A D : Nat} (hA : A < 65536) (hD : D < 65536) (hDA : Sub D A) :
     v1S st e A D = true ↔
@@ -356,9 +356,9 @@ theorem stepS_spec {st e A C X p : Nat} :
       rw [testBit_cond_zero, tb_eq, testBit_cond_bit]
       exact ⟨hC, hn, rfl⟩
 
-/-! ### 닫힘 -/
+/-! ### Closure -/
 
-/-- 사는 돌의 집합: 씨앗에서 전파 7회. -/
+/-- The set of living stones: seven rounds of propagation from the seed. -/
 def clo (st e A C D : Nat) : Nat := itn (stepS st e A C) 7 (seedS st e A C (C ||| D))
 
 theorem seed_sub {st e A C occ : Nat} : Sub (seedS st e A C occ) C :=
@@ -385,8 +385,8 @@ theorem step_zero {st e A C : Nat} : stepS st e A C 0 = 0 := by
     rw [Nat.zero_testBit] at h
     cases h
 
-/-- 한 색에 대한 정적 유효성 정리의 가정.
-    st: 그 색의 돌, e: 빈 점, A: 활성점, C: 그 색의 새 돌, D: 상대 색의 새 돌, e': 새 판의 빈 점. -/
+/-- The hypotheses of the static validity theorem for one colour.
+    st: stones of that colour, e: vacant points, A: active points, C: new stones of that colour, D: new stones of the other colour, e': vacant points of the new board. -/
 structure StatCtx (st e A C D e' : Nat) : Prop where
   hst : st < 65536
   hA : A < 65536
@@ -422,7 +422,7 @@ theorem clo_seed (_ : StatCtx st e A C D e') : Sub (seedS st e A C (C ||| D)) (c
 theorem clo_sub (_ : StatCtx st e A C D e') : Sub (clo st e A C D) C :=
   itn_inv _ (fun X => Sub X C) (fun _ hx => step_bd hx) 7 _ seed_sub
 
-/-- C 의 돌 x 의 지지 집합에 빈 점이나 산 돌 u 가 있으면 x 도 산다. -/
+/-- If the support set of a stone x of C contains a vacant point or a living stone u, then x lives too. -/
 theorem clo_of_supp (c : StatCtx st e A C D e') {x u : Nat} (hx : x < 16) (hCx : C.testBit x = true)
     (hu : u < 16) (hsu : (supp st e x).testBit u = true)
     (h : e'.testBit u = true ∨ (clo st e A C D).testBit u = true) :
@@ -439,7 +439,7 @@ theorem clo_of_supp (c : StatCtx st e A C D e') {x u : Nat} (hx : x < 16) (hCx :
   · rw [← c.clo_fix]
     exact stepS_spec.2 (Or.inr ⟨hx, hCx, nz_and_iff.2 ⟨u, sOf_iff.2 ⟨hsu, c.hC u (c.clo_sub u h)⟩, h⟩⟩)
 
-/-- 사는 돌은 새 판에서 활로가 있는 군에 속한다. -/
+/-- A living stone belongs to a group with a liberty on the new board. -/
 theorem clo_alive (c : StatCtx st e A C D e') :
     ∀ v, (clo st e A C D).testBit v = true → HasLibM (st ||| C) e' v := by
   have key : Sub (clo st e A C D) C ∧
@@ -471,7 +471,7 @@ theorem clo_alive (c : StatCtx st e A C D e') :
         exact ⟨q, s, hr, ha, c.e'_of (c.hAe s hAs) hocc.1 hocc.2⟩
   exact key.2
 
-/-- (V1), (V2) 이면 새 판에서 이 색의 모든 군에 활로가 있다. -/
+/-- (V1) and (V2) imply that every group of this colour has a liberty on the new board. -/
 theorem alive_of_static (c : StatCtx st e A C D e') (h1 : v1S st e A D = true)
     (h2 : clo st e A C D = C) : AliveM (st ||| C) e' := by
   have hCalive : ∀ u, C.testBit u = true → HasLibM (st ||| C) e' u :=
@@ -496,8 +496,8 @@ theorem alive_of_static (c : StatCtx st e A C D e') (h1 : v1S st e A D = true)
       exact ⟨t, x, (Reach.step hr' ha (sub_or_right st C u hCu)).trans hr2, ha2, hx⟩
     | false => exact ⟨q, u, hr', ha, c.e'_of heu hCu hDu⟩
 
-/-- 새 판의 점 x 가 "받쳐진다": x 가 새 돌이면 산 돌이고, 옛 돌이면 그 군의 활로 가운데
-    빈 점이나 산 돌이 있다. -/
+/-- The point x of the new board is "supported": if x is a new stone it is a living stone, and if it is an old stone
+    the liberties of its group contain a vacant point or a living stone. -/
 def Good (st e A C D e' x : Nat) : Prop :=
   (C.testBit x = true → (clo st e A C D).testBit x = true) ∧
   (st.testBit x = true →
@@ -548,7 +548,7 @@ theorem good_path (c : StatCtx st e A C D e') {p t : Nat} (h : Reach (st ||| C) 
   | refl => exact fun hg => hg
   | @step q r h1 hadj hr ih => exact fun hg => ih (c.good_step hr hadj hg)
 
-/-- 새 판에서 이 색의 모든 군에 활로가 있으면 (V1), (V2) 가 성립한다. -/
+/-- If every group of this colour has a liberty on the new board, then (V1) and (V2) hold. -/
 theorem static_of_alive (c : StatCtx st e A C D e') (h : AliveM (st ||| C) e') :
     v1S st e A D = true ∧ clo st e A C D = C := by
   constructor
@@ -569,7 +569,7 @@ theorem static_of_alive (c : StatCtx st e A C D e') (h : AliveM (st ||| C) e') :
     obtain ⟨t, x, hr, ha, hx⟩ := h v (sub_or_right st C v hv)
     exact (c.good_path hr (c.good_seed ha hx)).1 hv
 
-/-- 한 색에 대한 정적 유효성 정리. -/
+/-- The static validity theorem for one colour. -/
 theorem vColS_iff (c : StatCtx st e A C D e') : vColS st e A C D = true ↔ AliveM (st ||| C) e' := by
   have hclo : itn (stepS st e A C) 7 (seedS st e A C (C ||| D)) = clo st e A C D := by unfold clo; rfl
   unfold vColS v2S
@@ -578,10 +578,10 @@ theorem vColS_iff (c : StatCtx st e A C D e') : vColS st e A C D = true ↔ Aliv
 
 end StatCtx
 
-/-! ### 정적 유효성 정리 -/
+/-! ### The static validity theorem -/
 
-/-- 정적 유효성 정리 (Theorem 2.7): 활성점 위에 서로소로 돌 (cb, cw) 를 더 놓은 판이 유효한지는
-    스칼라 판정 validS 와 같다. -/
+/-- Static validity theorem (Theorem 2.7 of the paper): whether the board with disjoint additional stones (cb, cw) on active points is valid
+    agrees with the scalar test validS. -/
 theorem validS_eq {b w A cb cw : Nat} (hok : OkM b w) (hA : A < 65536) (hAe : Sub A (emp b w))
     (hcb : Sub cb A) (hcw : Sub cw A) (hd : cb &&& cw = 0) (h8 : cnt A 16 ≤ 8) :
     validS b w A cb cw = valid (b ||| cb) (w ||| cw) := by

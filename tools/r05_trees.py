@@ -1,4 +1,4 @@
-"""R05-1b: how well do shallow decision trees on static features separate rank-8 values? (오라클 진단 계측치)
+"""R05-1b: how well do shallow decision trees on static features separate rank-8 values? (oracle diagnostic measurement)
 Weights = orbit sizes (states).  'pure leaf' = leaf with zero counterexamples over ALL rank-8 states.
 Also: the feature-cell ceiling (positions grouped by identical feature vector) = best possible for ANY rule on these features.
 """

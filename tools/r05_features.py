@@ -1,4 +1,4 @@
-"""R05-1a: interpretable static features of every rank-8 D8 orbit (오라클 진단 계측치 — 증명 아님).
+"""R05-1a: interpretable static features of every rank-8 D8 orbit (oracle diagnostic measurement, not a proof).
 Mover m = Black (rank 8), opponent o = White.  Output: ../data/r05_rank8_features.npz  (X, y, w, names)
 """
 import sys, struct

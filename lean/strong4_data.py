@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""strong4_data.py -- 강해결 증명서 (certificates/strong4_full/certificate.txt) 를 읽어
-Lean 쪽 자료 (정규형 열쇠, 엔트리, T6 단말) 를 계산한다.  증명서는 읽기만 한다.
+"""strong4_data.py -- reads the strong-solution certificate (certificates/strong4_full/certificate.txt) and
+computes the data for the Lean side (canonical keys, entries, T6 terminals).  The certificate is only read.
 
-Lean 정의와 같은 식을 쓴다 (NoGo4/Basic.lean 의 flipV / flipH / transp, NoGo4/D8Canon.lean 의 key / canonKey).
-이 모듈이 틀려도 Lean 정리는 틀리지 않는다: 생성된 자료는 전부 커널이 검사한다.
+It uses the same formulas as the Lean definitions (flipV / flipH / transp of NoGo4/Basic.lean, key / canonKey of NoGo4/D8Canon.lean).
+An error in this module cannot make a Lean theorem wrong: all generated data are checked by the kernel.
 """
 import os, sys
 sys.dont_write_bytecode = True
@@ -25,7 +25,7 @@ def key(b, w, blk): return b + 65536 * w + (4294967296 if blk else 0)
 def unkey(k): return k % 65536, (k // 65536) % 65536, k >= 4294967296
 
 def canon(b, w, blk):
-    """(정규형 열쇠, 그 상을 주는 k)"""
+    """(canonical key, the index k of the image that gives it)"""
     best = None
     for k, f in enumerate(IMG):
         c = key(f(b), f(w), blk)
@@ -71,7 +71,7 @@ def parse_board(s):
 def unsq(s): return 4 * (int(s[1]) - 1) + "abcd".index(s[0])
 
 def read_cert():
-    """엔트리 목록: (rank, b, w, blk, 값, 수) -- 증명서에 적힌 방향 그대로.  값: True = 선수 승."""
+    """List of entries: (rank, b, w, blk, value, move) -- in the orientation written in the certificate.  value: True = the mover wins."""
     out = []
     for line in open(CERT, encoding="utf-8"):
         line = line.strip()
@@ -84,10 +84,10 @@ def read_cert():
     return out
 
 class Data:
-    """Lean 쪽 방향 (정규형 열쇠가 최소인 상) 으로 옮긴 표.
-    entries[r] : {열쇠: 값}   값 0 = 선수 패, m+1 = 선수 승 (m 은 이기는 수)
-    leaves[r]  : {열쇠: 값}   값 0 = 선수 패, 1 = 선수 승   (r 은 단말 판의 돌 수)
-    fallback   : 표에도 단말에도 없고 돌이 8개 미만인 합법 자식의 수 (닫힘 검사에서 small 을 직접 계산)"""
+    """The tables moved to the orientation of the Lean side (the image with the smallest canonical key).
+    entries[r] : {key: value}   value 0 = the mover loses, m+1 = the mover wins (m is the winning move)
+    leaves[r]  : {key: value}   value 0 = the mover loses, 1 = the mover wins   (r is the number of stones of the terminal board)
+    fallback   : number of legal children with fewer than 8 stones that are neither in the table nor terminals (the closure check computes small directly)"""
     def __init__(self):
         raw = read_cert()
         self.entries = {r: {} for r in range(8)}
@@ -114,14 +114,14 @@ class Data:
                     if ck in nxt:
                         if needed:
                             self.edges_entry += 1
-                            assert (nxt[ck] != 0) == (v == 0), "값이 맞지 않는다"
+                            assert (nxt[ck] != 0) == (v == 0), "values do not match"
                         continue
                     if needed:
                         self.edges_leaf += 1
                         x = 1 if v == 0 else 0
-                        assert self.leaves[r + 1].setdefault(ck, x) == x, "단말 값이 엇갈린다"
+                        assert self.leaves[r + 1].setdefault(ck, x) == x, "terminal values disagree"
                     elif r + 1 < 8 and ck not in self.leaves[r + 1]:
-                        self.fallback += 1          # 나중에 단말로 들어올 수도 있다 (상한)
+                        self.fallback += 1          # may still become a terminal later (an upper bound)
 
 if __name__ == "__main__":
     import time

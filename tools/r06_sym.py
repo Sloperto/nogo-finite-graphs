@@ -1,5 +1,5 @@
 """R06 item 2: abstract colour-swapping symmetry of R+ data on the residual (rank <= 7, |A| >= 9)
-(오라클 진단 계측치 — 증명 아님).
+(oracle diagnostic measurement, not a proof).
 
 For every residual D8 orbit:
   key symmetry  : involution sig of the active points with <= 1 fixed point, S_B <-> S_W and T_B <-> T_W

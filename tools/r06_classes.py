@@ -1,5 +1,5 @@
 """R06 stage A: key classes (S_B, S_W, T_B, T_W, mover) and blocker elements (F_B, F_W) for every 4x4 D8 orbit
-(오라클 진단 계측치 — 증명 아님).  Output: data/r06_classes.pkl
+(oracle diagnostic measurement, not a proof).  Output: data/r06_classes.pkl
   reps : list of (bm, wm, rank, code, osz, n, mover, key index, (F_B, F_W) canonical element)   code 1 mover WIN / 2 LOSE
   keys : list of (certificate, automorphisms in canonical labels)
 Usage: python r06_classes.py [limit]

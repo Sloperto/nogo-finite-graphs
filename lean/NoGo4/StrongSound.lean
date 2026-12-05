@@ -1,35 +1,35 @@
 /-
-NoGo4.StrongSound -- 강해결의 일반 정리: 도달 완전성과 값 건전성.   (Stage 2a)
+NoGo4.StrongSound -- the general theorem of the strong solution: completeness of the reachable set and soundness of the values.
 
-조회 함수 lk (엔트리 표) 와 lf (T6 단말 표) 가 인증 조건 Cert 를 만족하면
-StrongValueCorrect (evalBoardWith lk) 가 성립한다.  표의 내용은 이 파일에 나오지 않는다 (매개변수다).
+If the look-up functions lk (entry table) and lf (table of T6 terminals) satisfy the certification condition Cert, then
+StrongValueCorrect (evalBoardWith lk) holds.  The contents of the tables do not occur in this file (they are parameters).
 
-  Cert N lk lf    : 인증 조건.  전부 "표에 있는 것마다 커널 계산 하나가 true" 꼴이다.
-                    (root 를 뺀 나머지가 ValCert 다.)
-      top         : rank 가 N 이상이면 표가 비어 있다.
-      root        : 빈 판이 표에 있다.
-      entry       : 표의 모든 엔트리가 entryCheck 를 통과한다 (값 인증 + 도달 닫힘).
-      leaf        : 단말 표의 모든 항목이 leafCheck 를 통과한다 (T6 평가).
-  reach_covered   : 도달 완전성.  도달 가능한 국면은 |A| <= 8 이거나 표에 있다 (Reachable 귀납).
-  table_value     : 값 건전성.  표의 값은 실제 승패와 같다 (rank 가 큰 쪽부터, N - rank 에 대한 귀납).
+  Cert N lk lf    : the certification condition.  Every part has the form "for each item of a table one kernel computation is true".
+                    (Everything except root is ValCert.)
+      top         : the table is empty for rank >= N.
+      root        : the empty board is in the table.
+      entry       : every entry of the table passes entryCheck (value certification + closure of the reachable set).
+      leaf        : every item of the terminal table passes leafCheck (T6 evaluation).
+  reach_covered   : completeness.  A reachable position has |A| <= 8 or is in the table (induction on Reachable).
+  table_value     : soundness of the values.  A table value is the true outcome (from high rank down, induction on N - rank).
   strong_sound    : Cert N lk lf → StrongValueCorrect (evalBoardWith lk)
-  move_label      : StrongValueCorrect 로부터 모든 도달 국면의 모든 합법수의 표지가 나온다.
+  move_label      : StrongValueCorrect gives the label of every legal move of every reachable position.
 -/
 import NoGo4.StrongSpec
 import NoGo4.StrongTable
 namespace NoGo4
 
-/-- 값 인증 조건 (빈 판 없이).  lk r k : rank r 의 엔트리 표, lf r k : 돌이 r 개인 T6 단말 표. -/
+/-- Value certification condition (without the empty board).  lk r k : entry table of rank r, lf r k : table of T6 terminals with r stones. -/
 structure ValCert (N : Nat) (lk lf : Nat → Nat → Option Nat) : Prop where
   top : ∀ r k, N ≤ r → lk r k = none
   entry : ∀ r k v, lk r k = some v → entryCheck r (lk (r+1)) (lf (r+1)) k v = true
   leaf : ∀ r k x, lf r k = some x → leafCheck k x = true
 
-/-- 인증 조건: 값 인증 조건에 더해, 빈 판이 표에 있다. -/
+/-- Certification condition: the value certification condition and, in addition, the empty board is in the table. -/
 structure Cert (N : Nat) (lk lf : Nat → Nat → Option Nat) : Prop extends ValCert N lk lf where
   root : (lk 0 (canonKey 0 0 true)).isSome = true
 
-/-- 마스크 쌍이 유효한 판을 나타낸다. -/
+/-- The pair of masks represents a valid board. -/
 structure Pos (b w : Nat) : Prop where
   ok : OkM b w
   val : Valid (toBoard b w)
@@ -40,7 +40,7 @@ theorem Pos.map {b w : Nat} (h : Pos b w) {k : Nat} (hk : k < 8) : Pos (img k b)
 theorem pos_empty : Pos 0 0 :=
   ⟨⟨by decide, by decide, by decide⟩, by rw [← emptyBoard_eq]; exact fun p hp => absurd rfl hp⟩
 
-/-- 합법수 하나를 둔 뒤의 마스크 쌍. -/
+/-- The pair of masks after one legal move. -/
 theorem Pos.child {b w : Nat} (h : Pos b w) (blk : Bool) (p : Pt) (hl : legalAt b w blk p.val = true) :
     Pos (putM b w blk p.val).1 (putM b w blk p.val).2 ∧
     toBoard (putM b w blk p.val).1 (putM b w blk p.val).2 = place (toBoard b w) (col blk) p ∧
@@ -50,7 +50,7 @@ theorem Pos.child {b w : Nat} (h : Pos b w) (blk : Bool) (p : Pt) (hl : legalAt 
   have hB := toBoard_put blk he
   exact ⟨⟨h.ok.put blk p.isLt he, by rw [hB]; exact hL.2⟩, hB, hL⟩
 
-/-- 정규형 열쇠는 여덟 상 가운데 하나의 열쇠이고, 거기서 그 상의 마스크와 차례를 되찾을 수 있다. -/
+/-- The canonical key is the key of one of the eight images, and the masks and the side to move of that image can be recovered from it. -/
 theorem Pos.canon {b w : Nat} (h : Pos b w) (blk : Bool) :
     ∃ k, k < 8 ∧ kb (canonKey b w blk) = img k b ∧ kw (canonKey b w blk) = img k w ∧
       kblk (canonKey b w blk) = blk := by
@@ -67,9 +67,9 @@ theorem childVal_some {lk lf : Nat → Option Nat} {ck x : Nat} (h : childVal lk
   | some y => rw [hf] at h; exact Or.inl h
   | none => rw [hf] at h; exact Or.inr h
 
-/-! ### 단말 -/
+/-! ### Terminals -/
 
-/-- 단말 표에 있는 국면: 활성점이 8개 이하이고, 표의 값이 실제 승패다. -/
+/-- A position in the terminal table: it has at most 8 active points and the table value is the true outcome. -/
 theorem leaf_value {N : Nat} {lk lf : Nat → Nat → Option Nat} (C : ValCert N lk lf) {b w : Nat} (h : Pos b w)
     {blk : Bool} {r x : Nat} (hx : lf r (canonKey b w blk) = some x) :
     small b w = true ∧ (x = 0 → Loses (toBoard b w) (col blk)) ∧ (x ≠ 0 → Wins (toBoard b w) (col blk)) := by
@@ -92,9 +92,9 @@ theorem leaf_value {N : Nat} {lk lf : Nat → Nat → Option Nat} (C : ValCert N
     · rw [← small_img h.ok hk]; exact small_of_t6Wins hc
     · exact (wins_img hk _).1 (t6MoverWins_sound' hP.ok hP.val hc)
 
-/-! ### 엔트리 검사가 말하는 것 -/
+/-! ### What the entry check says -/
 
-/-- 값 인증: 자식의 값이 옳다면 (hc), 검사를 통과한 엔트리의 값도 옳다. -/
+/-- Value certification: if the values of the children are correct (hc), so is the value of an entry that passes the check. -/
 theorem entryM_value {r : Nat} {lk lf : Nat → Option Nat} {b w : Nat} {blk : Bool} {v : Nat} (h : Pos b w)
     (hc : ∀ (p : Pt) (x : Nat), legalAt b w blk p.val = true →
         childVal lk lf (childKey b w blk p.val) = some x →
@@ -127,8 +127,8 @@ theorem entryM_value {r : Nat} {lk lf : Nat → Option Nat} {b w : Nat} {blk : B
     have hx := optZero_iff.1 h3
     exact Wins.intro ⟨Nat.sub v 1, hlt⟩ ((h.child blk ⟨_, hlt⟩ h2).2.2) ((hc ⟨_, hlt⟩ 0 h2 hx).1 rfl)
 
-/-- 도달 닫힘: 검사를 통과한 엔트리의 합법 자식은 rank 8 이상이거나, 표에 있거나, 단말 표에 있거나,
-    활성점이 8개 이하다. -/
+/-- Closure: a legal child of an entry that passes the check has rank 8 or more, or is in the table, or is in the terminal table,
+    or has at most 8 active points. -/
 theorem entryM_covered {r : Nat} {lk lf : Nat → Option Nat} {b w : Nat} {blk : Bool} {v : Nat}
     (he : entryCheckM r lk lf b w blk v = true) {q : Nat} (hq : q < 16) (hl : legalAt b w blk q = true) :
     7 ≤ r ∨ (lk (childKey b w blk q)).isSome = true ∨ (lf (childKey b w blk q)).isSome = true ∨
@@ -166,9 +166,9 @@ theorem entryM_covered {r : Nat} {lk lf : Nat → Option Nat} {b w : Nat} {blk :
           rw [h2, cond_f] at hcv
           exact Or.inr (Or.inr (Or.inr hcv))
 
-/-! ### 값 건전성 -/
+/-! ### Soundness of the values -/
 
-/-- 표의 값은 실제 승패다.  n = N - r 에 대한 귀납: rank 가 큰 엔트리부터 옳다. -/
+/-- A table value is the true outcome.  Induction on n = N - r: entries of high rank are correct first. -/
 theorem table_value {N : Nat} {lk lf : Nat → Nat → Option Nat} (C : ValCert N lk lf) :
     ∀ n r, r + n = N → ∀ (b w : Nat) (blk : Bool) (v : Nat), Pos b w → lk r (canonKey b w blk) = some v →
       (v = 0 → Loses (toBoard b w) (col blk)) ∧ (v ≠ 0 → Wins (toBoard b w) (col blk))
@@ -195,9 +195,9 @@ theorem table_value {N : Nat} {lk lf : Nat → Nat → Option Nat} (C : ValCert 
     have hval := entryM_value hT horacle he
     exact ⟨fun e => (loses_img hk _).1 (hval.1 e), fun e => (wins_img hk _).1 (hval.2 e)⟩
 
-/-! ### 도달 완전성 -/
+/-! ### Completeness of the reachable set -/
 
-/-- 도달 가능한 국면은 유효한 마스크 쌍으로 적히고, 활성점이 8개 이하이거나 표에 있다. -/
+/-- A reachable position is written as a valid pair of masks, and it has at most 8 active points or is in the table. -/
 theorem reach_covered {N : Nat} {lk lf : Nat → Nat → Option Nat} (C : Cert N lk lf) :
     ∀ {B : Board} {c : Color}, Reachable B c →
       ∃ b w, Pos b w ∧ B = toBoard b w ∧
@@ -228,12 +228,12 @@ theorem reach_covered {N : Nat} {lk lf : Nat → Nat → Option Nat} (C : Cert N
         rw [e1, e2, e3] at hE
         obtain ⟨σ, τ, hσ, _, hpull⟩ := toBoard_img hk
         have hT := hP.map hk
-        -- 엔트리 T = img k (b, w) 에서 같은 수는 τ p 다.
+        -- In the entry T = img k (b, w) the same move is τ p.
         have hlT : legalAt (img k b) (img k w) (isBlack c) (τ p).val = true := by
           apply (legalAt_iff hT.ok _ _).2
           rw [hpull, legal_pull hσ, hσ.right, hcol]; exact hleg
         obtain ⟨hCT, hBT, _⟩ := hT.child (isBlack c) (τ p) hlT
-        -- T 의 자식은 원래 자식의 같은 상이다.
+        -- The child of T is the same image of the original child.
         have eimg := toBoard_inj hCT.ok (hC.ok.img hk)
           (by rw [hBT, hpull b w, place_pull hσ, hσ.right, hpull, hB])
         have eck : childKey (img k b) (img k w) (isBlack c) (τ p).val
@@ -251,11 +251,11 @@ theorem reach_covered {N : Nat} {lk lf : Nat → Nat → Option Nat} (C : Cert N
         · rw [childSmall_eq, eimg.1, eimg.2, small_img hC.ok hk] at h3
           exact Or.inl h3
 
-/-! ### 결론 -/
+/-! ### Conclusion -/
 
 theorem optNz_some (v : Nat) : optNz (some v) = nz v := rfl
 
-/-- 강해결의 일반 정리: 인증 조건을 만족하는 표에서 만든 값 함수는 모든 도달 국면에서 옳다. -/
+/-- The general theorem of the strong solution: the value function built from a table satisfying the certification condition is correct at every reachable position. -/
 theorem strong_sound {N : Nat} {lk lf : Nat → Nat → Option Nat} (C : Cert N lk lf) :
     StrongValueCorrect (evalBoardWith lk) := by
   intro B c hR
@@ -298,7 +298,7 @@ theorem strong_sound {N : Nat} {lk lf : Nat → Nat → Option Nat} (C : Cert N 
           | zero => rfl
           | succ m => rw [nz_eq] at h; simp at h
 
-/-! ### 따름정리: 합법수의 표지 -/
+/-! ### Corollary: labels of legal moves -/
 
 mutual
   theorem wins_not_loses : ∀ {B : Board} {c : Color}, Wins B c → Loses B c → False
@@ -307,7 +307,7 @@ mutual
     | _, _, Loses.intro hall, Wins.intro p hleg hl => wins_not_loses (hall p hleg) hl
 end
 
-/-- 도달 국면에서 val 이 true 인 것과 둘 차례인 쪽이 이기는 것은 같다. -/
+/-- At a reachable position, val is true iff the side to move wins. -/
 theorem value_iff {val : Board → Color → Bool} (h : StrongValueCorrect val) {B : Board} {c : Color}
     (hR : Reachable B c) : val B c = true ↔ Wins B c := by
   refine ⟨(h B c hR).1, fun hw => ?_⟩
@@ -315,8 +315,8 @@ theorem value_iff {val : Board → Color → Bool} (h : StrongValueCorrect val) 
   | true => rfl
   | false => exact (wins_not_loses hw ((h B c hR).2 hv)).elim
 
-/-- 합법수의 표지: 도달 국면 (B, c) 의 합법수 p 가 필승수 (둔 뒤 상대가 진다) 인 것과
-    둔 뒤의 국면에서 val 이 false 인 것은 같다. -/
+/-- Labels of legal moves: a legal move p of the reachable position (B, c) is a winning move (after it the opponent loses)
+    iff val is false at the position after it. -/
 theorem move_label {val : Board → Color → Bool} (h : StrongValueCorrect val) {B : Board} {c : Color} {p : Pt}
     (hR : Reachable B c) (hL : Legal B c p) :
     val (place B c p) c.opp = false ↔ Loses (place B c p) c.opp := by

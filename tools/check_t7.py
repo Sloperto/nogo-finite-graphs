@@ -1,4 +1,4 @@
-"""T7 checks on arbitrary graphs (오라클 진단 계측치 — 증명 아님).
+"""T7 checks on arbitrary graphs (oracle diagnostic measurement, not a proof).
 
 T7.1  sigma fixed-point-free, v and sigma(v) always in different components (H + H, copies swapped):
       in every sigma-antisymmetric valid position no legal Black move is a mirror-atari, the mirror reply is

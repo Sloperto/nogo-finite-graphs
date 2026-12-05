@@ -1,10 +1,11 @@
-"""gen_strong4.py — 강해결 증명서 생성기 (오라클 사용).
+"""gen_strong4.py -- generator of the strong-solution certificate (uses the solver's tables).
 
-값표(data/values_3pow16.bin)와 D8 대칭류 목록(data/orbits_all.bin)에서, rank 0–7 이고 |A| >= 9 인 모든 D8 대표형에 대해
-  선수 승이면   "<rank> <판> -> W <필승수 하나>"
-  선수 패이면   "<rank> <판> -> L"
-을 적는다. 증명서의 옳고 그름은 verify_strong4.c 가 판정한다. 생성기는 검증 대상이 아니다.
-사용법: python gen_strong4.py   ->  certificate.txt
+From the table of values (data/values_3pow16.bin) and the list of D8 classes (data/orbits_all.bin) it writes,
+for every D8 representative of rank 0-7 with |A| >= 9,
+  "<rank> <board> -> W <one winning move>"   if the mover wins,
+  "<rank> <board> -> L"                      if the mover loses.
+Whether the certificate is correct is decided by verify_strong4.c; the generator is not verified.
+Usage: python gen_strong4.py   ->  certificate.txt
 """
 import os, struct, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -32,9 +33,9 @@ for k in range(0, len(raw), 8):
         rows.append((rank, i, "%d %s -> L" % (rank, show(bm, wm))))
 rows.sort()
 with open(os.path.join(HERE, "certificate.txt"), "w", encoding="utf-8", newline="\n") as f:
-    f.write("# NoGo 4x4 강해결 인증 증명서: 빈 판에서 도달 가능한 rank 0-7, |A| >= 9 인 모든 D8 대표형의 값\n")
-    f.write("# <rank> <판> -> W <수> : 선수 승 (그 수의 자식에서 상대가 진다)      <rank> <판> -> L : 선수 패 (모든 합법 자식에서 상대가 이긴다)\n")
-    f.write("# 판: 4행(위)/3행/2행/1행(아래), 각 행 a열..d열. B 흑, W 백, . 빈점. 좌표 a1 = a열 1행. rank 짝수 = 흑 차례.\n")
-    f.write("# 검증: verify_strong4 certificate.txt\n")
+    f.write("# Certificate for the strong solution of 4x4 NoGo: the value of every D8 representative of rank 0-7 with |A| >= 9 reachable from the empty board\n")
+    f.write("# <rank> <board> -> W <move> : the mover wins (in the child of that move the opponent loses)      <rank> <board> -> L : the mover loses (in every legal child the opponent wins)\n")
+    f.write("# board: row 4 (top)/row 3/row 2/row 1 (bottom), each row from column a to d.  B Black, W White, . vacancy.  a1 = column a, row 1.  Even rank = Black to move.\n")
+    f.write("# Verify: verify_strong4 certificate.txt\n")
     for _, _, line in rows: f.write(line + "\n")
 print("lines", len(rows), "W", sum(1 for r in rows if " W " in r[2]), "L", sum(1 for r in rows if r[2].endswith("L")))

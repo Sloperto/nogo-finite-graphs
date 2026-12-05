@@ -1,5 +1,5 @@
 """R06: dump the White decision positions of the R05 weak-solution kernel (ADOPTED horizon, mirror + 1-swap re-pairing),
-as D8-canonical (bm, wm, rank).  Output: data/r06_kernel_nodes.json   (오라클 진단 계측치 — 증명 아님)"""
+as D8-canonical (bm, wm, rank).  Output: data/r06_kernel_nodes.json   (oracle diagnostic measurement, not a proof)"""
 import json, sys
 sys.path.insert(0, __file__.replace("\\", "/").rsplit("/", 1)[0])
 import r05_kernel_mirror as KM

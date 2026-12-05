@@ -1,35 +1,33 @@
-# 인증 증명서 — NoGo 4×4 강해결 100%: 모든 도달 국면의 값과 모든 합법수의 표지
+# Strong solution of 4x4 NoGo: the value of every reachable position
 
-- 작성: Claude, 2026-11-25
-- 장부: **인증 증명서 장부**(PROTOCOL §6). 수기 채택 장부와 별개다.
-- 지위: **ADOPTED (2026-11-25, 인증 증명서 장부).** 사용자가 `verify_strong4.c`를 직접 컴파일(`-std=c99 -Wall -Wextra -pedantic`, 경고 0건)하고 실행해 해시 일치와 `RESULT: PASS (0 errors)`를 확인했다. 원문 수정 없이 채택됐으며, `certificate.txt`와 `verify_strong4.c`는 채택 시점의 해시(§6)를 그대로 유지한다.
-- 단말 정리: **T6**(|A| ≤ 8, 채택본) 하나뿐이다. 일반 k 브리지 정리는 쓰지 않으며 수기 장부에 추가하지도 않는다.
+**Claim.** For every position of 4x4 NoGo reachable from the empty board, the outcome (win or loss
+of the player to move) is determined; hence the label (winning or losing) of every legal move is
+determined.
 
-## 1. 주장과 근거의 구조
-
-**주장.** 4×4 NoGo에서 빈 판으로부터 도달 가능한 모든 국면의 값(선수 승/패)이 정해지고, 따라서 모든 합법수의 표지(필승/필패)가 정해진다.
-
-| 구간 | 국면의 D8류 | 값을 주는 것 |
+| Positions | Symmetry classes | Value given by |
 |---|---:|---|
-| \|A\| ≤ 8 (rank 8 이상 전부 포함) | 658,962 | **T6** (수기 채택 정리) |
-| \|A\| ≥ 9 (rank 0–7에만 있다) | **70,036** | **이 증명서** + 검증기 |
-| 계 | 728,998 | |
+| at most eight active vacancies (this includes every position of rank 8 or more) | 658,962 | the strong rule for at most eight active vacancies (Theorem 3.14 of the paper; tag `T6`) |
+| at least nine active vacancies ("open"; they occur only at ranks 0-7) | 70,036 | this certificate and its verifier |
+| total | 728,998 | |
 
-- 왼쪽 열의 658,962와 합계 728,998은 오라클 진단 계측치다(§7의 자체 점검에서 센 수). 증명서와 검증기가 직접 다루는 것은 둘째 줄이다.
-- 증명서를 만드는 데는 오라클을 썼다(`gen_strong4.py`). 증명서가 옳은지는 검증기만이 판정하며, 검증기는 오라클을 읽지 않는다.
+The numbers 658,962 and 728,998 are counts made with the exhaustive solver.  The certificate and
+the verifier deal with the second row.  The certificate was produced with the solver
+(`gen_strong4.py`); whether it is correct is decided by the verifier alone, which reads neither the
+solver's tables nor any code in `tools/`.  Section 7.3 of the paper gives the soundness argument;
+the Lean 4 development in `lean/` proves the same statement formally.
 
-## 2. 파일
+## Files
 
-| 파일 | 역할 |
+| File | Role |
 |---|---|
-| `certificate.txt` | 증명서. 평문 70,036줄(주석 4줄 제외), 줄 하나가 국면 하나 |
-| `verify_strong4.c` | **독립 검증기.** 표준 C 단일 파일. 외부 라이브러리, `tools/`, 값표를 쓰지 않는다 |
-| `verify_output.txt` | 검증기 실행 결과 |
-| `gen_strong4.py` | 생성기(오라클 사용). 검증 대상이 아니다 |
-| `selftest_t6.c`, `selftest.log` | 검증기의 T6 구현을 값표와 대조한 자체 점검(오라클 진단 계측치) |
-| `mutation_test.py`, `mutation_output.txt` | 틀린 증명서를 검증기가 거부하는지 보는 변이 시험 |
+| `certificate.txt` | The certificate: 4 comment lines and 70,036 lines, one position per line |
+| `verify_strong4.c` | The verifier.  One file of standard C99, no library beyond the C library |
+| `verify_output.txt` | Output of the verifier |
+| `gen_strong4.py` | Generator (uses the solver's tables); not part of the verification |
+| `selftest_t6.c`, `selftest.log` | Comparison of the verifier's implementation of the strong rule with the solver's table |
+| `mutation_test.py`, `mutation_output.txt` | Mutation test: twenty altered certificates, each of which the verifier must reject |
 
-## 3. 증명서 형식
+## Certificate format
 
 ```
 0 ..../..../..../.... -> L
@@ -37,61 +35,46 @@
 2 ..../..../..../WB.. -> W c2
 ```
 
-- `<rank> <판> -> W <수>`: 선수 승. `<수>`는 합법이고, 그 수를 둔 뒤의 판에서 상대가 진다.
-- `<rank> <판> -> L`: 선수 패. 모든 합법수에 대해, 둔 뒤의 판에서 상대가 이긴다.
-- 판은 4행(위)부터 1행(아래)까지, 각 행은 a열부터 d열까지 적는다. `B` 흑, `W` 백, `.` 빈점. 좌표 `a1`은 a열 1행이다.
-- rank는 돌의 수다. 짝수면 흑 차례, 홀수면 백 차례다.
-- 판은 D8 대칭 아래의 대표형이다(3진 부호가 가장 작은 상).
-- 대상은 빈 판에서 도달 가능한 rank 0–7 국면 중 |A| ≥ 9인 것 전부다.
+- `<rank> <board> -> W <move>`: the player to move wins; `<move>` is legal, and the opponent loses
+  the position after it.
+- `<rank> <board> -> L`: the player to move loses; the opponent wins the position after every
+  legal move.
+- The board is written from row 4 (top) to row 1 (bottom), each row from column a to column d:
+  `B` Black, `W` White, `.` vacancy.  The coordinate `a1` is column a, row 1.
+- The rank is the number of stones; Black moves at even rank, White at odd rank.
+- Every board is the representative of its class under the eight symmetries of the square (the
+  image with the smallest base-three code).
+- The file lists all positions of rank 0-7 that are reachable from the empty board and have at
+  least nine active vacancies.
 
-## 4. 검증기가 검사하는 것
+## What the verifier checks
 
-1. **파싱 엄격성.** 줄의 길이와 모든 글자 위치를 확인한다. 좌표는 `a1`–`d4`의 두 글자만 받는다. 같은 판이 두 번 나오면 거부한다.
-2. **도달 완전성.** 빈 판에서 출발해 합법 착수로 rank 7까지 닿는 모든 D8 대표형을 직접 열거한다.
-   - 그중 |A| ≥ 9인 것이 **빠짐없이** 증명서에 있는지 확인한다.
-   - 역으로 증명서의 모든 판이 이 열거 안에 있는지도 확인한다.
-   - 이 열거는 값 판단을 하지 않는다. 각 판에서 합법수를 모두 두어 보고 새 판을 목록에 더할 뿐이다.
-3. **국면 정합성.** 증명서의 모든 판이 유효하고, 돌 수가 rank와 같고, 흑백 돌 수가 차례와 맞고, D8 대표형이고, |A| ≥ 9다.
-4. **값 인증.**
-   - `W v`: v가 합법이다. 자식이 증명서에 있으면 그 줄이 `L`이어야 한다. 증명서에 없으면 |A| ≤ 8이어야 하고, T6으로 「선수 패」여야 한다.
-   - `L`: 모든 합법수 v에 대해, 자식이 증명서에 있으면 그 줄이 `W`여야 한다. 없으면 |A| ≤ 8이어야 하고, T6으로 「선수 승」이어야 한다.
-   - T6은 Σ8⁺ 서명만 읽는 상향식 집합 연산이다(T6 원문 §1–§4). 수준 1–3에서는 T4의 닫힌식과 그림자 형태 𝒱_k ∖ ∂𝓛_{k−1}이 같은지 매번 교차 확인한다.
-5. **비순환성.** 자식의 rank는 언제나 rank + 1이다. 돌 수로 정해지고, 검사 3이 증명서의 rank 표기를 돌 수에 묶는다.
+1. **Strict parsing.** The length of every line and every character position; coordinates are the
+   two-character names `a1`-`d4`; a board that occurs twice is rejected.
+2. **Completeness.** The verifier enumerates, by legal moves from the empty board, all class
+   representatives up to rank 7.  Every one of them with at least nine active vacancies must be in
+   the certificate, and every board of the certificate must occur in the enumeration.  The
+   enumeration makes no statement about values.
+3. **Consistency of each line.** The board is valid, the number of stones equals the rank, the
+   numbers of black and white stones fit the side to move, the board is the representative of its
+   class, and it has at least nine active vacancies.
+4. **Values.** For `W v`: `v` is legal; if the child is in the certificate its line must be `L`,
+   otherwise the child must have at most eight active vacancies and be lost for its mover by the
+   strong rule.  For `L`: the same for every legal move, with `W` and "won".
+5. **Acyclicity.** The rank of a child is the rank plus one, by the number of stones.
 
-**검증기가 하지 않는 것.**
-- 값표(`values_3pow16.bin`), `tools/`의 코드, 외부 라이브러리를 쓰지 않는다.
-- 게임 트리 탐색(미니맥스)을 하지 않는다. 자식의 값은 「증명서에 적힌 값」이거나 「T6이 주는 값」뿐이다. 자식의 자식을 보지 않는다.
-- 증명서에 없는 값을 스스로 만들어 쓰지 않는다. |A| ≥ 9인 자식이 증명서에 없으면 오류다.
+The verifier does not search the game tree: the value of a child is either the value written in
+the certificate or the value given by the strong rule, and children of children are not inspected.
+A child with at least nine active vacancies that is missing from the certificate is an error.
 
-## 5. 검증기가 통과하면 주장이 따라 나오는 이유
-
-**(가) 증명서의 모든 줄이 옳다.** rank가 큰 것부터 귀납으로 보인다. rank r의 줄 하나를 잡는다.
-- 자식은 rank r + 1의 판이다. 자식은 둘 중 하나다.
-  - 증명서에 있다. rank r + 1 ≤ 7이고 귀납 가정에 의해 그 줄의 값이 옳다. D8 대칭은 합법성과 값을 보존하므로 대표형의 값이 자식의 값이다.
-  - |A| ≤ 8이다. T6 정리 (4)에 의해 검증기가 계산한 값이 자식의 값이다.
-- `W v`: v가 합법이고 자식에서 상대가 지므로 선수가 이긴다.
-- `L`: 모든 합법수의 자식에서 상대가 이기므로 선수가 진다. 합법수가 없으면 곧바로 진다.
-- rank 7의 줄에서는 자식이 rank 8(빈점 8개)이라 항상 |A| ≤ 8이다. 그래서 귀납이 닫힌다.
-
-**(나) 도달 국면 전체의 값이 정해진다.** 도달 가능한 임의의 국면 P를 잡는다.
-- |A(P)| ≤ 8이면 T6이 값을 준다.
-- |A(P)| ≥ 9이면 빈점이 9개 이상이므로 rank ≤ 7이다. P의 D8 대표형도 도달 가능하고, 검사 2에 의해 증명서에 있다. (가)에 의해 그 값이 옳다.
-
-**(다) 상태값 100%는 강해결 100%를 함의한다.** 도달 가능한 국면 P와 합법수 v에 대해:
-- v를 둔 뒤의 판 P + v도 도달 가능하다.
-- v가 필승수 ⇔ P + v에서 상대(선수)가 진다. 즉 수의 표지는 자식의 상태값의 부정이다.
-- (나)에 의해 P + v의 값이 정해지므로 v의 표지도 정해진다. 불법수는 규칙으로 판정된다.
-
-따라서 T6(|A| ≤ 8)과 이 증명서(|A| ≥ 9)를 합치면 4×4의 모든 도달 국면과 모든 합법수의 표지가 정해진다.
-
-## 6. 실행 결과
+## Results
 
 ```
-gcc -O2 -std=c99 -o verify_strong4 verify_strong4.c
-verify_strong4 certificate.txt
+gcc -O2 -std=c99 -Wall -Wextra -pedantic -o verify_strong4 verify_strong4.c
+./verify_strong4 certificate.txt
 ```
 
-| rank | W 노드 | L 노드 | 도달 D8류 | 그중 \|A\| ≥ 9 | 그중 \|A\| ≤ 8 |
+| Rank | `W` lines | `L` lines | Reachable classes | open | at most eight active |
 |---|---:|---:|---:|---:|---:|
 | 0 | 0 | 1 | 1 | 1 | 0 |
 | 1 | 3 | 0 | 3 | 3 | 0 |
@@ -101,80 +84,56 @@ verify_strong4 certificate.txt
 | 5 | 3,295 | 2,083 | 5,378 | 5,378 | 0 |
 | 6 | 15,344 | 3,770 | 19,115 | 19,114 | 1 |
 | 7 | 28,817 | 15,075 | 45,722 | 43,892 | 1,830 |
-| 계 | 48,834 | 21,202 | 71,867 | **70,036** | 1,831 |
+| total | 48,834 | 21,202 | 71,867 | 70,036 | 1,831 |
 
-| 항목 | 값 |
+| Item | Value |
 |---|---:|
-| 증명서 노드 | **70,036** |
-| 증명서에서 빠진 도달 국면 | 0 |
-| 도달 불가능한 증명서 노드 | 0 |
-| 자식 간선 → 증명서 노드 | 77,955 |
-| 자식 간선 → T6 단말 | 154,960 |
-| **T6 경계 단말 (서로 다른 D8류)** | **73,070** |
-| T6 내부 일관성 오류 (닫힌식 ≠ 그림자 형태 등) | 0 |
-| 소요 시간 | 약 16초 |
-| **오류** | **0** |
+| lines of the certificate | 70,036 |
+| reachable open positions missing from the certificate | 0 |
+| unreachable lines of the certificate | 0 |
+| child edges to a line of the certificate | 77,955 |
+| child edges to a leaf decided by the strong rule | 154,960 |
+| distinct such leaves (symmetry classes) | 73,070 |
+| errors | 0 |
 
-- 빈 판(rank 0)은 `L`이다. 약해결 증명서(`../weak4_white_win/`)의 결론과 같다.
-- T6 경계 단말이 rank 8의 전체 류 수보다 적은 것은, `W` 노드에서는 적힌 수의 자식 하나만 보기 때문이다.
-- 컴파일은 `gcc -O2 -std=c99 -Wall -Wextra -pedantic`에서 경고 없이 된다.
+The compilation gives no warning, the run takes about 20 seconds and about 90 MB of memory (two
+arrays of 3^16 bytes), and it ends with `RESULT: PASS (0 errors)`; the exit status is 0 exactly
+when there is no error.  The empty board is an `L` line: Black, who moves first, loses, in
+agreement with `../weak4_white_win/`.
 
-**파일 식별 (SHA-256).**
-- `certificate.txt`: `75157c5f64d664d7420dc07efecf7b9bfd131b4d0d952e767d61327406c44b58`
-- `verify_strong4.c`: `5e7d775edf4b27943f210fc041d931a57f44fe008843094df4711bdc0f406cf6`
+## Auxiliary checks
 
-## 7. 보조 점검 (검증기 밖)
+- **Mutation test** (`python mutation_test.py`, no solver table needed; expects the compiled
+  `verify_strong4` in this directory): twenty certificates, each altered in one place (losing
+  moves, flipped values, deleted lines, invalid, unbalanced, non-representative or closed boards,
+  duplicates, malformed lines, a wrong rank), are all rejected.
+- **Comparison with the solver** (`selftest_t6.c`, which includes `verify_strong4.c`; needs the
+  solver's tables): on all 658,962 symmetry classes of reachable positions with at most eight
+  active vacancies, the value computed by the verifier's implementation of the strong rule agrees
+  with the solver's table, with no internal inconsistency.  This is a measurement made with the
+  solver, not part of the verification.
 
-**자체 점검 (오라클 진단 계측치).** `selftest_t6.c`는 `verify_strong4.c`의 함수만 가져다 쓴다.
-- 4×4 도달 국면의 전체 D8류 728,998개 중 |A| ≤ 8인 658,962개 전부에서, 검증기의 T6 값과 값표가 일치했다(불일치 0건).
-- T6 내부 일관성 오류 0건.
-- 이 점검은 검증기의 일부가 아니다. C로 옮긴 T6 구현이 정리와 같은 값을 내는지 따로 확인한 것이다.
-
-**변이 시험.** `mutation_test.py`. 증명서를 한 군데씩 고친 20종을 검증기가 모두 거부했다. 지는 수를 고를 때 값표를 쓰지 않았다.
-
-| # | 변이 | 검증기의 첫 오류 |
-|---|---|---|
-| 1 | `W` 수를 지는 합법수로 (자식이 `W` 노드) | 상대가 지지 않음 |
-| 2 | `W` 수를 지는 합법수로 (자식이 T6 단말) | 상대가 지지 않음 |
-| 3 | 돌이 있는 칸에 `W` 수 | 합법수가 아님 |
-| 4 | `L`을 `W`로 (rank 4) | 상대가 지지 않음 |
-| 5 | `L`을 `W`로 (rank 7, 자식이 T6 단말) | 상대가 지지 않음 |
-| 6 | `W`를 `L`로 (rank 3) | 상대가 지는 합법수가 있음 |
-| 7 | `W`를 `L`로 (rank 7) | 상대가 지는 합법수가 있음 |
-| 8 | rank 7 노드 삭제 | 도달 국면이 증명서에 없음 |
-| 9 | rank 3 노드 삭제 | 도달 국면이 증명서에 없음 |
-| 10 | 루트 줄 삭제 | 도달 국면이 증명서에 없음 |
-| 11 | 유효하지 않은 판 삽입 (활로 없는 돌) | 유효하지 않은 판 |
-| 12 | 돌 균형이 틀린 판 삽입 (흑 3, 백 1) | 차례와 돌 수 불일치 |
-| 13 | D8 대표형이 아닌 상 삽입 | 대표형이 아님 |
-| 14 | \|A\| ≤ 8인 판 삽입 | T6 정의역의 판 |
-| 15 | 같은 줄 중복 | 중복 |
-| 16 | 좌표 `e5` | 형식 오류 |
-| 17 | 한 글자 좌표 | 형식 오류 |
-| 18 | 알 수 없는 표지 `X` | 형식 오류 |
-| 19 | 줄 끝 공백 | 형식 오류 |
-| 20 | rank 숫자 변조 | 돌 수와 rank 불일치 |
-
-- 「도달 불가능한 판 삽입」에 대하여: 유효하고 돌 균형이 맞는 판은 모두 빈 판에서 도달 가능하다(T3 따름정리 V1·V2를 빈 판에 적용). 그래서 도달 불가능한 판은 11번이나 12번의 꼴이 된다. 검증기는 이와 별도로 열거 결과와 직접 대조한다(검사 2).
-
-## 8. 신뢰 기반과 한계
-
-- **신뢰 기반.** (가) 채택 정리 T6과 그것이 기대는 T2·T3·T4, (나) 검증기 코드가 규칙·D8 대칭·R⁺ 서명·T6의 집합 연산을 옳게 옮겼다는 것, (다) C 컴파일러와 실행 환경. (나)는 형식 검증하지 않았다. 사용자 독립 검토의 대상이다.
-- **T6의 한계를 물려받는다.** T6은 PROTOCOL §2의 명시적 예외 아래에서 채택된 유한 지평 인코딩이다. 이 증명서의 단말 73,070개와, 증명서 밖의 |A| ≤ 8 구간 전체가 T6에 기댄다.
-- **「제로-서치」의 뜻.** 검증기는 어떤 국면의 값도 탐색으로 구하지 않는다. 각 줄의 검사는 그 줄과 자식 한 단계만 본다. 단말에서는 T6이 정한 계산(패턴 최대 2,123개)을 한다. 도달 열거는 값과 무관한 순방향 나열이다.
-- **수기 증명이 아니다.** 70,036줄을 손으로 검토한 것이 아니라 검증기가 검사했다. 잔여 9.6%를 간결한 구조 정리로 덮는 과제(R01–R06)는 그대로 남아 있다.
-- **증명서는 한 가지 증인일 뿐이다.** `W` 줄의 수는 필승수 중 하나다. 나머지 수의 표지는 §5 (다)의 방식으로 자식의 값에서 읽는다. 증명서에 수마다 적혀 있지는 않다.
-- **메모리.** 검증기는 3¹⁶바이트 배열 둘(약 86 MB)을 쓴다.
-- **이식성.** 줄마다의 검사가 국소적이고 표현이 평문이어서, 필요하면 형식 검증계(예: Lean 4)로 옮길 수 있는 형태다. 옮기지는 않았다.
-- 수기 채택 장부(Θ7, T1–T8)는 이 증명서와 무관하게 그대로다.
-
-## 9. 재현
+## Reproduction
 
 ```
-python gen_strong4.py                                   # 증명서 생성 (오라클 사용)
-gcc -O2 -std=c99 -o verify_strong4 verify_strong4.c     # 검증기 빌드
-verify_strong4 certificate.txt                          # 검증 (오라클 미사용)
+gcc -O2 -std=c99 -Wall -Wextra -pedantic -o verify_strong4 verify_strong4.c
+./verify_strong4 certificate.txt                 # verification (no solver table)
+python mutation_test.py                          # mutation test (no solver table)
+python gen_strong4.py                            # regenerates certificate.txt (solver tables)
 gcc -O2 -std=c99 -o selftest_t6 selftest_t6.c
-selftest_t6 ../../data/orbits_all.bin ../../data/values_3pow16.bin   # 자체 점검
-python mutation_test.py                                 # 변이 시험
+./selftest_t6 ../../data/orbits_all.bin ../../data/values_3pow16.bin   # comparison with the solver
 ```
+
+The solver's tables are not in the repository; the root `README.md` explains how to regenerate
+them.  `gen_strong4.py` reproduces `certificate.txt` byte for byte.
+
+## Limitations
+
+- **Trusted base.** The strong rule for at most eight active vacancies and the results it rests
+  on; the verifier's code (rules of the game, symmetries, signature, evaluation of the losing
+  patterns); and the C compiler.  The Lean 4 proof in `lean/` removes the dependence on this
+  verifier.
+- **A witness, not a table of moves.** A `W` line names one winning move.  The labels of the other
+  moves follow from the values of the children: a move wins exactly when the position after it is
+  lost for the opponent.
+- **Checked by machine.** The 70,036 lines were checked by the verifier, not read by hand.

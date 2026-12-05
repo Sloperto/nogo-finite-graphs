@@ -1,11 +1,18 @@
 #!/bin/bash
-# ./build_strong4.sh 단계 [단계 ...]  -- strong4_stages/<단계>.txt 의 모듈을 run_budget.py 아래에서 차례로 빌드한다.
-# 단계 하나가 실패하면 멈춘다.  다시 돌리면 Lake 가 끝난 모듈을 건너뛴다 (증분 빌드).
-# 환경: SOFT_MB (기본 3000) = 소프트 메모리 한도, 하드 한도는 run_budget.py 의 11,264 MB.
-export ELAN_HOME='D:\TOOLS\elan' PYTHONIOENCODING=utf-8
-cd "$(dirname "$0")"
+# ./build_strong4.sh STAGE [STAGE ...]  -- builds the modules listed in strong4_stages/<STAGE>.txt, one stage
+# after another, under run_budget.py.  It stops at the first stage that fails.  Run it again to resume:
+# Lake skips the modules that are already built (incremental build).
+# Environment:
+#   ELAN_HOME  Lean toolchain directory (default: $HOME/.elan)
+#   PYTHON     Python interpreter (default: python3, falling back to python)
+#   SOFT_MB    soft memory limit in MB (default 3000); the hard limit is the 11,264 MB of run_budget.py
+export ELAN_HOME="${ELAN_HOME:-$HOME/.elan}" PYTHONIOENCODING=utf-8
+PYTHON="${PYTHON:-python3}"
+"$PYTHON" -c "import sys" >/dev/null 2>&1 || PYTHON=python
+cd "$(dirname "$0")" || exit 1
 for s in "$@"; do
-  out=$(python run_budget.py --tag "s2b_$s" --soft-mb "${SOFT_MB:-3000}" --soft-seconds 0 --interval 5 -- \
+  if [ ! -f "strong4_stages/$s.txt" ]; then echo "unknown stage: $s"; exit 1; fi
+  out=$("$PYTHON" run_budget.py --tag "s2b_$s" --soft-mb "${SOFT_MB:-3000}" --soft-seconds 0 --interval 5 -- \
         lake build $(cat "strong4_stages/$s.txt") | tail -1)
   echo "$out" | cut -c1-200
   if ! echo "$out" | grep -q "exit=0 "; then

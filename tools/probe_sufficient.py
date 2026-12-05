@@ -1,4 +1,4 @@
-"""Search for one-directional sufficient conditions (오라클 진단 계측치 — 증명 아님).
+"""Search for one-directional sufficient conditions (oracle diagnostic measurement, not a proof).
 For every D8 orbit (data/orbits_all.bin) compute simple static features and look for
 rules  feature-condition => WIN (or => LOSE)  with ZERO counterexamples over ALL 4x4 ranks,
 then report their coverage inside rank <= 8.

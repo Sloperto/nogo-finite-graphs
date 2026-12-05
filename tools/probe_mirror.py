@@ -1,4 +1,4 @@
-"""Probe (오라클 진단, 증명 아님): positions invariant under 180-degree rotation + colour swap.
+"""Probe (oracle diagnostic, not a proof): positions invariant under 180-degree rotation + colour swap.
 If Black is to move in such a position, does Black always LOSE (White mirror strategy)?"""
 import itertools, sys
 sys.path.insert(0, __file__.rsplit("\\", 1)[0].rsplit("/", 1)[0])

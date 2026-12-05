@@ -1,4 +1,4 @@
-"""Aggregate gate8.exe output (오라클 진단 계측치 — 증명 아님).
+"""Aggregate gate8.exe output (oracle diagnostic measurement, not a proof).
 Usage: python agg_gate8.py gate8_4x4.out gate8_general.out > ../data/gate8_summary.json
 """
 import sys, json

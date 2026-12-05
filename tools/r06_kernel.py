@@ -1,6 +1,6 @@
 """R06 item 3b: how far blocker monotonicity (T8 candidate) or pure sub-templates shrink the rank-7 White decisions
 of the R05 weak-solution kernel (ADOPTED horizon, mirror + re-pairing; 741 D8 positions at rank 7)
-(오라클 진단 계측치 — 증명 아님).
+(oracle diagnostic measurement, not a proof).
 Inputs: r06_kernel_nodes.json, r06_classes.pkl, r06_poset_order.pkl, r06_solve_4x4.out, r06_templates_pure7.pkl
 Output: data/r06_kernel.json
 """

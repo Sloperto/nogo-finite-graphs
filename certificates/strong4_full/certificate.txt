@@ -1,7 +1,7 @@
-# NoGo 4x4 강해결 인증 증명서: 빈 판에서 도달 가능한 rank 0-7, |A| >= 9 인 모든 D8 대표형의 값
-# <rank> <판> -> W <수> : 선수 승 (그 수의 자식에서 상대가 진다)      <rank> <판> -> L : 선수 패 (모든 합법 자식에서 상대가 이긴다)
-# 판: 4행(위)/3행/2행/1행(아래), 각 행 a열..d열. B 흑, W 백, . 빈점. 좌표 a1 = a열 1행. rank 짝수 = 흑 차례.
-# 검증: verify_strong4 certificate.txt
+# Certificate for the strong solution of 4x4 NoGo: the value of every D8 representative of rank 0-7 with |A| >= 9 reachable from the empty board
+# <rank> <board> -> W <move> : the mover wins (in the child of that move the opponent loses)      <rank> <board> -> L : the mover loses (in every legal child the opponent wins)
+# board: row 4 (top)/row 3/row 2/row 1 (bottom), each row from column a to d.  B Black, W White, . vacancy.  a1 = column a, row 1.  Even rank = Black to move.
+# Verify: verify_strong4 certificate.txt
 0 ..../..../..../.... -> L
 1 ..../..../..../B... -> W d4
 1 ..../..../..../.B.. -> W c4

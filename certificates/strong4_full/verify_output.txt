@@ -14,6 +14,6 @@ certificate: certificate.txt
   child edges to certificate    77955
   child edges to T6 terminals   154960
   distinct T6 terminals (D8)    73070
-  seconds                       15.6
+  seconds                       19.0
   errors                        0
 RESULT: PASS (0 errors)

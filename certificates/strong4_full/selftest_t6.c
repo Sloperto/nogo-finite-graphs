@@ -1,8 +1,10 @@
-/* selftest_t6.c — 검증기의 T6 구현을 오라클 값표와 대조하는 자체 점검 (오라클 진단 계측치).
- * 검증기(verify_strong4.c) 실행에는 쓰이지 않는다. verify_strong4.c 의 함수만 가져와,
- * |A| <= 8 인 4x4 도달 국면의 모든 D8 대표형에서  t6_mover_loses == (값표가 선수 패)  인지 본다.
- * 빌드: gcc -O2 -std=c99 -o selftest_t6 selftest_t6.c
- * 사용: selftest_t6 ../../data/orbits_all.bin ../../data/values_3pow16.bin
+/* selftest_t6.c -- self-check of the verifier's T6 implementation against the solver's table of values
+ * (a diagnostic measurement that uses the table).
+ * It is not used when the verifier (verify_strong4.c) runs.  It takes only the functions of verify_strong4.c
+ * and checks  t6_mover_loses == (the table says the mover loses)  on every D8 representative of the
+ * reachable 4x4 positions with |A| <= 8.
+ * Build: gcc -O2 -std=c99 -o selftest_t6 selftest_t6.c
+ * Usage: selftest_t6 ../../data/orbits_all.bin ../../data/values_3pow16.bin
  */
 #define VERIFY_NO_MAIN
 #include "verify_strong4.c"

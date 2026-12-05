@@ -1,5 +1,5 @@
-"""Oracle check for theorem T2 (영구 불법 단조성 + R+ 축약) over ALL reachable 4x4 ranks.
-오라클 진단 계측치 — 증명 아님.
+"""Oracle check for theorem T2 (monotonicity of permanent illegality + R+ reduction) over ALL reachable 4x4 ranks.
+Oracle diagnostic measurement, not a proof.
 
 For every D8 orbit representative (data/orbits_all.bin) it checks, exactly (labelled, no isomorphism):
   (M)  monotonicity: for every legal move, L_X(child) is a subset of L_X(parent) for both colours X

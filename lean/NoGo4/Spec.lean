@@ -1,85 +1,85 @@
 /-
-NoGo4.Spec -- 4x4 NoGo 의 규칙 사양.   (Stage 1a)
+NoGo4.Spec -- specification of the rules of 4x4 NoGo.
 
-이 파일은 다른 파일을 하나도 불러오지 않는다.  비트마스크, T6, T5.2, D8, 증명서 같은 개념은 여기 없다.
-최종 정리의 뜻은 이 파일만 읽으면 정해진다.
+This file imports no other file.  Notions such as bitmasks, T6, T5.2, D8 or certificates do not occur here.
+The meaning of the final theorems is fixed by reading this file alone.
 
-규칙 (NoGo): 두 사람이 번갈아 빈 점에 자기 돌을 하나씩 놓는다.  놓은 뒤의 판에서 활로(인접한 빈 점)가
-없는 군이 하나라도 생기는 수는 둘 수 없다 (따냄도 자살도 금지).  패스는 없다.  둘 곳이 없는 쪽이 진다.
+Rules (NoGo): two players alternately place one stone of their own colour on a vacant point.  A move after
+which some group has no liberty (no adjacent vacant point) is not allowed (no capture, no suicide).  There is no pass.  The player who cannot move loses.
 -/
 namespace NoGo4
 
-/-- 4x4 판의 점.  번호 p 의 행은 p / 4, 열은 p % 4 다. -/
+/-- A point of the 4x4 board.  The point with number p lies in row p / 4 and column p % 4. -/
 abbrev Pt := Fin 16
 
-/-- 점의 상태. -/
+/-- The state of a point. -/
 inductive Cell where
   | empty
   | black
   | white
   deriving DecidableEq
 
-/-- 돌의 색 (= 대국자). -/
+/-- The colour of a stone (= a player). -/
 inductive Color where
   | black
   | white
   deriving DecidableEq
 
-/-- 상대 색. -/
+/-- The opposite colour. -/
 def Color.opp : Color → Color
   | .black => .white
   | .white => .black
 
-/-- 그 색의 돌이 놓인 점의 상태. -/
+/-- The state of a point that carries a stone of this colour. -/
 def Color.stone : Color → Cell
   | .black => .black
   | .white => .white
 
-/-- 판: 점마다 상태 하나. -/
+/-- A board: one state for every point. -/
 abbrev Board := Pt → Cell
 
-/-- 4-이웃: 같은 행에서 번호가 1 차이 나거나 (좌우), 번호가 4 차이 난다 (상하). -/
+/-- 4-neighbours: the numbers differ by 1 within one row (left/right), or they differ by 4 (up/down). -/
 def Adj (p q : Pt) : Prop :=
   (p.val / 4 = q.val / 4 ∧ (p.val + 1 = q.val ∨ q.val + 1 = p.val)) ∨ p.val + 4 = q.val ∨ q.val + 4 = p.val
 
-/-- p 에서 출발해, p 와 상태가 같은 점만 이웃으로 밟아 q 에 닿는다.  (p 가 돌이면: q 는 p 와 같은 군의 돌) -/
+/-- From p one reaches q by steps to neighbours that have the same state as p.  (If p is a stone: q is a stone of the group of p.) -/
 inductive Conn (B : Board) : Pt → Pt → Prop where
   | refl (p : Pt) : Conn B p p
   | step {p q r : Pt} : Conn B p q → Adj q r → B r = B p → Conn B p r
 
-/-- p 가 속한 군에 활로가 있다: 군의 어떤 돌 q 에 이웃한 빈 점 r 이 있다. -/
+/-- The group of p has a liberty: some stone q of the group has an adjacent vacant point r. -/
 def HasLiberty (B : Board) (p : Pt) : Prop :=
   ∃ q r, Conn B p q ∧ Adj q r ∧ B r = Cell.empty
 
-/-- 유효한 판: 모든 돌이 활로 있는 군에 속한다. -/
+/-- A valid board: every stone belongs to a group with a liberty. -/
 def Valid (B : Board) : Prop :=
   ∀ p, B p ≠ Cell.empty → HasLiberty B p
 
-/-- 점 p 에 색 c 의 돌을 놓은 판. -/
+/-- The board with a stone of colour c placed on the point p. -/
 def place (B : Board) (c : Color) (p : Pt) : Board :=
   fun q => if q = p then c.stone else B q
 
-/-- 합법수: p 가 비어 있고, 돌을 놓은 판이 유효하다. -/
+/-- A legal move: p is vacant and the board with the stone placed is valid. -/
 def Legal (B : Board) (c : Color) (p : Pt) : Prop :=
   B p = Cell.empty ∧ Valid (place B c p)
 
 mutual
-  /-- `Wins B c`: 판 B 에서 c 가 둘 차례일 때 c 가 이긴다 (어떤 합법수를 두면 상대가 진다). -/
+  /-- `Wins B c`: on the board B with c to move, c wins (after some legal move the opponent loses). -/
   inductive Wins : Board → Color → Prop where
     | intro {B : Board} {c : Color} (p : Pt) : Legal B c p → Loses (place B c p) c.opp → Wins B c
-  /-- `Loses B c`: 판 B 에서 c 가 둘 차례일 때 c 가 진다 (어느 합법수를 두어도 상대가 이긴다).
-      합법수가 없으면 진다. -/
+  /-- `Loses B c`: on the board B with c to move, c loses (after every legal move the opponent wins).
+      A player without a legal move loses. -/
   inductive Loses : Board → Color → Prop where
     | intro {B : Board} {c : Color} : (∀ p, Legal B c p → Wins (place B c p) c.opp) → Loses B c
 end
 
-/-- 빈 판. -/
+/-- The empty board. -/
 def emptyBoard : Board := fun _ => Cell.empty
 
-/-- 흑이 둘 차례인 판 B 에서 흑이 진다 (= 흑의 모든 합법수에 대해 백이 이긴다). -/
+/-- On the board B with Black to move, Black loses (= White wins after every legal move of Black). -/
 def BlackLoses (B : Board) : Prop := Loses B Color.black
 
-/-- Stage 1 의 최종 목표: 4x4 빈 판에서 먼저 두는 흑이 진다. -/
+/-- The weak solution: on the empty 4x4 board Black, who moves first, loses. -/
 def WeakSolution4x4 : Prop := BlackLoses emptyBoard
 
 end NoGo4

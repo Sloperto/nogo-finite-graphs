@@ -1,0 +1,101 @@
+Reachable 5 × 5 NoGo boards with at most eight active vacancies
+----------------------------------------------------------------
+
+Black opens on the empty board. Rank counts stones of both colours. A vacancy
+is active if either colour has a legal move there, regardless of whose turn
+it is. A position counts once even when several legal histories lead to it.
+Square symmetries preserve colours. The number of occupied sites determines
+the player to move.
+
+ rank    qualifying labelled boards        D4 orbits
+ 0–12                             0                0
+   13                         1,064              136
+   14                     1,826,544          228,452
+   15                   303,490,644       37,941,684
+   16                 4,908,254,192      613,545,729
+ total                5,213,572,444      651,716,001
+
+Every valid reachable board of rank at least 17 automatically has at most
+eight vacancies. The total above covers exactly the additional boards asked
+for in §8(4) of v0.7. The detailed histogram appears in rank-five-counts.tsv.
+At rank 13 all qualifying boards have exactly eight active vacancies.
+
+One rank-13 example, in manuscript coordinates (a1 lower left):
+
+5 .....
+4 BB...
+3 W.BWW
+2 BBW.B
+1 .WB.W
+  abcde
+
+The four frozen vacancies are a1, b3, d1, d2. The five sites in row 5 and
+c4, d4, e4 are legal for both colours.
+
+Full enumerator
+
+    g++ -std=c++17 -O3 -march=native rank-five.cpp -o rank-five
+    ./rank-five 0 16 > rank-five.log
+
+On machines without BMI2 the source uses its portable submask loop. The
+two explicit rank arguments run the whole interval. With no arguments the
+program stops at the first nonzero rank.
+
+The program enumerates sets of occupied sites, then colourings of each set
+with ceil(rank/2) Black stones. A balanced valid position is reachable by
+Remark 2.11 of v0.7. Two bounds prune the enumeration.
+
+1. Consider an empty site v adjacent to another vacancy. A stone played
+   there has an immediate liberty. If v is frozen, playing either colour must
+   take the last liberty of some opposing group. Thus v has distinct occupied
+   neighbours, one of each colour, whose only adjacent vacancy is v. Include
+   all vacancies with two such candidate neighbours, ignoring colours, and
+   all vacancies having no adjacent vacancy. Their union contains all frozen
+   sites. Discard an occupancy mask when this upper bound is less than 17-rank.
+2. With colours assigned, a move at v survives if v adjoins a vacancy or a
+   friendly stone with at least two adjacent vacancies. It cannot capture
+   when no opposing stone adjacent to v has v as its only adjacent vacancy.
+   Apply these sufficient tests for each colour. More than eight certainly
+   active vacancies excludes the colouring.
+
+For the remaining boards, every existing group must have a liberty. A move
+survives if it adjoins a vacancy or a friendly group with at least two
+liberties. It avoids capture if no opposing group has the attempted site as
+its only liberty. These tests give the exact count. For labelled totals one
+occupancy representative contributes with weight eight divided by its
+stabilizer size. The stabilizer acts on colourings of that representative
+to give the count of distinct board orbits. In rank-five-counts.tsv the
+column represented_balanced_assignments includes all balanced assignments
+represented after the first mask bound, before the second bound and
+validity checks.
+
+Independent check by fixed points of square symmetries
+
+    g++ -std=c++17 -O3 rank-five-symmetry.cpp -o rank-five-symmetry
+    ./rank-five-symmetry
+
+This second program enumerates colourings constant on the cycles of a
+quarter-turn, half-turn, axial reflection, or diagonal reflection. It uses
+a coordinate-based breadth-first scan of all groups on each trial board and
+both candidate colours where needed. It uses neither census pruning bound.
+There are two quarter-turns, one half-turn and two reflections in each of
+the two reflection classes. For each rank, eight times the reported orbit
+count must equal the labelled count plus the weighted sum of the seven
+nonidentity fixed-point counts (Burnside's lemma).
+
+The directly computed nonidentity sums for ranks 13, 14, 15 and 16 are
+24, 1,072, 42,828 and 111,640. The sum is zero at every smaller rank.
+All 17 identities agree. rank-five-fixed.tsv contains the per-class counts.
+This exhaustively checks the nonidentity fixed-point contributions. It
+does not independently recount the positions with trivial stabilizer.
+
+A separate deterministic sample exercises arbitrary board orientations and
+colourings, including invalid positions. At every rank from 0 through 16, it
+generates 50,000 balanced colourings, computes the exact active count (or
+invalid status) by trying placements and directly scanning all groups, and
+compares against the census group formula. For qualifying positions it also
+tests both pruning bounds. All 850,000 comparisons agreed and all 10,150
+qualifying sampled positions passed both bounds.
+
+    g++ -std=c++17 -O3 rank-five-sample.cpp -o rank-five-sample
+    ./rank-five-sample

@@ -1,21 +1,21 @@
 /-
-NoGo4.StepSound -- 증명서 노드의 1-ply 조합 정리.   (Stage 1a)
+NoGo4.StepSound -- one-ply composition theorems for certificate nodes.
 
-증명서의 노드는 백 결정 노드다: 판 (b, w), 백 차례.  백이 v 에 두고, 흑의 모든 합법 응수 q 뒤의 판에서
-다시 백이 이기면 (T6 단말이거나, 이미 증명된 하위 노드의 D8 상이면) 이 노드에서 백이 이긴다.
+A node of the certificate is a White decision node: a board (b, w) with White to move.  If White plays v and White wins again
+on the board after every legal Black reply q (a T6 terminal, or a D8 image of a lower node already proved), then White wins at this node.
 
-  step_sound     : 기본 정리 (점은 Pt).
-  node_of_edges  : Stage 1b 가 쓰는 꼴 (점은 Nat, 응수마다 EdgeOK).
-  edge_of_node   : 응수 뒤의 판이 하위 노드의 판의 D8 상이다.
-  edge_illegal   : 합법이 아닌 응수.
-  node_of_t52    : 백의 수 직후의 판이 T5.2 단말이다.
-  root_of_edges  : 빈 판 (흑 차례) 에서 흑이 진다 = WeakSolution4x4.
-T6 단말에 대한 래퍼 (node_of_t6, edge_of_t6) 는 NoGo4.T6Sound 뒤에 NoGo4.Cert 에 둔다.
+  step_sound     : the basic theorem (points are Pt).
+  node_of_edges  : the form used by the weak solution (points are Nat, one EdgeOK per reply).
+  edge_of_node   : the board after the reply is a D8 image of the board of a lower node.
+  edge_illegal   : a reply that is not legal.
+  node_of_t52    : the board right after White's move is a T5.2 terminal.
+  root_of_edges  : on the empty board (Black to move) Black loses = WeakSolution4x4.
+The wrappers for T6 terminals (node_of_t6, edge_of_t6) are in NoGo4.Cert, after NoGo4.T6Sound.
 -/
 import NoGo4.T52Sound
 namespace NoGo4
 
-/-- 백 차례의 판 (b, w) 에서 백이 이긴다. -/
+/-- White wins on the board (b, w) with White to move. -/
 abbrev WhiteWins (b w : Nat) : Prop := Wins (toBoard b w) Color.white
 
 theorem legalAt_empty {b w : Nat} {blk : Bool} {p : Nat} (h : legalAt b w blk p = true) :
@@ -28,8 +28,8 @@ theorem legalAt_valid {b w : Nat} {blk : Bool} {p : Nat} (h : legalAt b w blk p 
   rw [legalAt_eq, Bool.and_eq_true] at h
   exact h.2
 
-/-- 1-ply 조합 정리: 백의 수 v 가 합법이고, 흑의 모든 합법 응수 q 뒤의 판에서 백이 이기면,
-    이 판에서 백이 이긴다. -/
+/-- One-ply composition theorem: if White's move v is legal and White wins on the board after every legal Black reply q,
+    then White wins on this board. -/
 theorem step_sound {b w : Nat} (hok : OkM b w) (v : Pt)
     (hleg : legalAt b w false v.val = true)
     (hall : ∀ q : Pt, legalAt b (w ||| bit v.val) true q.val = true →
@@ -51,27 +51,27 @@ theorem step_sound {b w : Nat} (hok : OkM b w) (v : Pt)
     rw [hB2]; exact hall q hq'
   exact hgoal
 
-/-! ### Stage 1b 가 쓰는 꼴 -/
+/-! ### The form used by the weak solution -/
 
-/-- 흑 차례의 판 (qb, qw) 에서 흑의 응수 q 가 처리됐다: q 가 합법이면 그 뒤의 판에서 백이 이긴다. -/
+/-- On the board (qb, qw) with Black to move, the Black reply q is settled: if q is legal, White wins on the board after it. -/
 def EdgeOK (qb qw q : Nat) : Prop := legalAt qb qw true q = true → WhiteWins (qb ||| bit q) qw
 
-/-- 전개 노드: 백의 수 v 가 합법이고 흑의 응수 16개가 모두 처리됐다. -/
+/-- Expanded node: White's move v is legal and all 16 Black replies are settled. -/
 theorem node_of_edges {b w v : Nat} (hok : okBoard b w = true) (hv : v < 16)
     (hleg : legalAt b w false v = true) (hall : ∀ q, q < 16 → EdgeOK b (w ||| bit v) q) :
     WhiteWins b w :=
   step_sound (okBoard_iff.1 hok).1 ⟨v, hv⟩ hleg (fun q hq => hall q.val q.isLt hq)
 
-/-- 합법이 아닌 응수는 처리할 것이 없다. -/
+/-- A reply that is not legal needs nothing. -/
 theorem edge_illegal {qb qw q : Nat} (h : legalAt qb qw true q = false) : EdgeOK qb qw q := by
   intro hl; rw [h] at hl; cases hl
 
-/-- 응수 뒤의 판이, 이미 백 승이 증명된 노드 (tb, tw) 의 D8 상이다. -/
+/-- The board after the reply is a D8 image of a node (tb, tw) for which a White win is already proved. -/
 theorem edge_of_node {qb qw q tb tw : Nat} (hm : d8Match (qb ||| bit q) qw tb tw = true)
     (hw : WhiteWins tb tw) : EdgeOK qb qw q :=
   fun _ => (d8_wins_iff hm Color.white).2 hw
 
-/-- 16개 점 전부에 대한 성질을 점마다 하나씩 받아 모은다. -/
+/-- Collects a property of all 16 points from one hypothesis per point. -/
 theorem forall16 {P : Nat → Prop}
     (h0 : P 0) (h1 : P 1) (h2 : P 2) (h3 : P 3) (h4 : P 4) (h5 : P 5) (h6 : P 6) (h7 : P 7)
     (h8 : P 8) (h9 : P 9) (h10 : P 10) (h11 : P 11) (h12 : P 12) (h13 : P 13) (h14 : P 14) (h15 : P 15) :
@@ -80,7 +80,7 @@ theorem forall16 {P : Nat → Prop}
   rcases cases16 hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   all_goals assumption
 
-/-- 백의 수 직후의 판에서 (흑 차례) 흑이 지면, 그 전의 판에서 백이 이긴다. -/
+/-- If Black loses on the board right after White's move (Black to move), then White wins on the board before it. -/
 theorem node_of_loses {b w v : Nat} (hok : okBoard b w = true) (hv : v < 16)
     (hleg : legalAt b w false v = true) (hl : Loses (toBoard b (w ||| bit v)) Color.black) :
     WhiteWins b w := by
@@ -92,19 +92,19 @@ theorem node_of_loses {b w v : Nat} (hok : okBoard b w = true) (hv : v < 16)
   rw [hB1]
   exact hl
 
-/-- T5.2 단말 노드: 백의 수 v 직후의 판이 T5.2 를 통과한다. -/
+/-- T5.2 terminal node: the board right after White's move v passes T5.2. -/
 theorem node_of_t52 {b w v : Nat} (hok : okBoard b w = true) (hv : v < 16)
     (hleg : legalAt b w false v = true) (h : t52MirrorWins b (w ||| bit v) = true) :
     WhiteWins b w :=
   node_of_loses hok hv hleg (t52MirrorWins_sound h)
 
-/-- 빈 판은 toBoard 0 0 이다. -/
+/-- The empty board is toBoard 0 0. -/
 theorem emptyBoard_eq : emptyBoard = toBoard 0 0 := by
   funext p
   unfold emptyBoard toBoard
   simp
 
-/-- 루트: 빈 판에서 흑의 첫수 16개가 모두 처리됐으면, 빈 판 (흑 차례) 에서 흑이 진다. -/
+/-- Root: if all 16 first moves of Black on the empty board are settled, then Black loses on the empty board (Black to move). -/
 theorem root_of_edges (hall : ∀ q, q < 16 → EdgeOK 0 0 q) : WeakSolution4x4 := by
   unfold WeakSolution4x4 BlackLoses
   rw [emptyBoard_eq]

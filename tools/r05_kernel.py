@@ -1,4 +1,4 @@
-"""R05-2: size of a minimal White winning strategy DAG from the empty 4x4 board (오라클 진단 계측치 — 증명 아님).
+"""R05-2: size of a minimal White winning strategy DAG from the empty 4x4 board (oracle diagnostic measurement, not a proof).
 
 White decision nodes = positions with White to move inside the strategy (decision depends on the position only).
 Leaves (handed to adopted theorems):

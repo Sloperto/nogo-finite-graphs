@@ -1,4 +1,4 @@
-"""Low-rank structure clues (오라클 진단 계측치 — 증명 아님).
+"""Low-rank structure clues (oracle diagnostic measurement, not a proof).
 Part 1: rank-2 Black LOSE positions and White's winning replies; rank 1-4 bias.
 Usage: python lowrank_clues.py [values_3pow16.bin]
 """

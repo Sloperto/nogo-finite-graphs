@@ -1,11 +1,11 @@
 /-
-NoGo4.T52Sound -- T5.2 평가기의 건전성.   (Stage 1a)
+NoGo4.T52Sound -- soundness of the T5.2 evaluator.
 
   t52MirrorWins_sound : t52MirrorWins b w = true → Loses (toBoard b w) Color.black
 
-평가기는 흉내 도달 집합의 모든 상태에서, 흑의 모든 합법수 q 에 대해 백의 흉내 응수 15 - q 가 합법임을
-직접 확인한다.  그래서 건전성 증명에는 흉내 보조정리(T5.1)나 흉내 단수의 이론이 필요 없다:
-"흑이 어디에 두든 백이 흉내로 받을 수 있고, 그 뒤의 상태도 다시 검사를 통과했다"를 층에 대한 귀납으로 편다.
+For every state of the mirror reachable set and every legal Black move q, the evaluator checks directly that White's mirror
+reply 15 - q is legal.  The soundness proof therefore needs neither the mirror lemma (T5.1) nor the theory of mirror ataris:
+"wherever Black plays, White can answer by mirroring, and the state after that has passed the check again" is unfolded by induction on the layers.
 -/
 import NoGo4.T52
 import NoGo4.Symmetry
@@ -40,12 +40,12 @@ theorem rev16_or_bit (x : Nat) {p : Nat} (hp : p < 16) : rev16 (x ||| bit p) = r
   have : (p = 15 - i) ↔ (15 - p = i) := by omega
   simp [this]
 
-/-! ### 실패 표지 (임의의 fl) -/
+/-! ### Failure marker (arbitrary fl) -/
 
 theorem fail_or {fl x y : Nat} (h : x ||| y < fl) : x < fl ∧ y < fl :=
   ⟨Nat.lt_of_le_of_lt Nat.left_le_or h, Nat.lt_of_le_of_lt Nat.right_le_or h⟩
 
-/-! ### 전개 -/
+/-! ### Expansion -/
 
 theorem expandState_spec (fl b : Nat) : ∀ k, expandState fl b k < fl → ∀ q, q < k →
     (b ||| rev16 b).testBit q = false → valid (b ||| bit q) (rev16 b) = true →
@@ -112,7 +112,7 @@ theorem expandAll_spec (fl : Nat) : ∀ f F, expandAll fl f F < fl → ∀ s, F.
         obtain ⟨h1, h2⟩ := expandAll_spec fl f _ hr s hs'
         exact ⟨h1, h2.trans (sub_or_right _ _)⟩
 
-/-! ### 층에 대한 귀납 -/
+/-! ### Induction on the layers -/
 
 theorem mirrorLevels_sound (fl n : Nat) : ∀ f F, mirrorLevels fl n f F = true → ∀ s, F.testBit s = true → OkM s (rev16 s) →
     Loses (toBoard s (rev16 s)) Color.black
@@ -136,7 +136,7 @@ theorem mirrorLevels_sound (fl n : Nat) : ∀ f F, mirrorLevels fl n f F = true 
         omega
       obtain ⟨hst, hsub⟩ := expandAll_spec fl n F hlt s hs
       refine Loses.intro (fun p hleg => ?_)
-      -- 흑의 합법수 p
+      -- a legal Black move p
       have hla := (legalAt_iff hok true p).2 hleg
       rw [legalAt_eq, Bool.and_eq_true] at hla
       obtain ⟨hemp, hval⟩ := hla
@@ -146,12 +146,12 @@ theorem mirrorLevels_sound (fl n : Nat) : ∀ f F, mirrorLevels fl n f F = true 
       have hsp : s.testBit p.val = false ∧ (rev16 s).testBit p.val = false := by
         rw [Nat.testBit_or] at hemp
         cases h1 : s.testBit p.val <;> cases h2 : (rev16 s).testBit p.val <;> simp_all
-      -- 흑 착수 뒤의 판
+      -- the board after the Black move
       have hok1 : OkM (s ||| bit p.val) (rev16 s) := hok.put_black p.isLt hsp.2
       have hB1 : place (toBoard s (rev16 s)) Color.black p = toBoard (s ||| bit p.val) (rev16 s) :=
         (toBoard_put_black s (rev16 s) p).symm
       rw [show (Color.black).opp = Color.white from rfl, hB1]
-      -- 백의 흉내 응수 p' = 15 - p
+      -- White's mirror reply p' = 15 - p
       have hp' : 15 - p.val < 16 := by omega
       let p' : Pt := ⟨15 - p.val, hp'⟩
       have h15 : 15 - (15 - p.val) = p.val := by have := p.isLt; omega
@@ -189,7 +189,7 @@ theorem mirrorLevels_sound (fl n : Nat) : ∀ f F, mirrorLevels fl n f F = true 
 theorem cond_false_split {c x : Bool} (h : (bif c then x else false) = true) : c = true ∧ x = true := by
   cases c <;> cases x <;> simp_all
 
-/-- T5.2 의 건전성: 평가기가 참이면, 흑 차례의 판 (b, w) 에서 흑이 진다 (백이 이긴다). -/
+/-- Soundness of T5.2: if the evaluator is true, then on the board (b, w) with Black to move, Black loses (White wins). -/
 theorem t52MirrorWins_sound {b w : Nat} (h : t52MirrorWins b w = true) : Loses (toBoard b w) Color.black := by
   unfold t52MirrorWins at h
   obtain ⟨hok, h1⟩ := cond_false_split h

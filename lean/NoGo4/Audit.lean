@@ -1,11 +1,11 @@
 /-
-NoGo4.Audit -- 핵심 정리의 타입 (#check) 과 의존 공리 (#print axioms).   (Stage 1a)
-빌드 로그에 그대로 찍힌다.
+NoGo4.Audit -- types (#check) and axiom dependencies (#print axioms) of the key theorems.
+They are printed to the build log as they are.
 -/
 import NoGo4.Smoke
 open NoGo4
 
--- 1. 사양과의 동치
+-- 1. Equivalence with the specification
 #check @valid_iff
 #check @legalAt_iff
 #check @legalMask_iff
@@ -23,7 +23,7 @@ open NoGo4
 #check @t6MoverWins_eq
 #check @t6MoverLoses_sound
 #check @t6MoverWins_sound
--- 5. 1-ply 조합
+-- 5. One-ply composition
 #check @step_sound
 #check @node_of_edges'
 #check @edge_of_node

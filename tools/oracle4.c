@@ -71,8 +71,10 @@ int main(int argc, char **argv) {
     pow3[0] = 1; for (int i = 1; i <= N; i++) pow3[i] = pow3[i - 1] * 3;
     for (int p = 0; p < N; p++) {
         int r = p / 4, c = p % 4; nn[p] = 0;
-        if (r > 0) nb[p][nn[p]++] = p - 4; if (r < 3) nb[p][nn[p]++] = p + 4;
-        if (c > 0) nb[p][nn[p]++] = p - 1; if (c < 3) nb[p][nn[p]++] = p + 1;
+        if (r > 0) nb[p][nn[p]++] = p - 4;
+        if (r < 3) nb[p][nn[p]++] = p + 4;
+        if (c > 0) nb[p][nn[p]++] = p - 1;
+        if (c < 3) nb[p][nn[p]++] = p + 1;
     }
     val = calloc(pow3[N], 1);
     int b[N] = {0};

@@ -1,28 +1,38 @@
-/* verify_strong4.c — NoGo 4x4 강해결 인증 증명서의 독립 검증기 (표준 C 단일 파일).
+/* verify_strong4.c -- independent verifier of the certificate for the strong solution of 4x4 NoGo
+ * (a single file of standard C).
  *
- * 증명서(certificate.txt): 빈 판에서 도달 가능한 rank 0–7 국면 가운데 |A| >= 9 인 모든 D8 대표형의 값.
- *     <rank> <판> -> W <수>     선수 승. <수>는 합법이고, 그 자식에서 상대(다음 선수)가 진다.
- *     <rank> <판> -> L          선수 패. 모든 합법수의 자식에서 상대가 이긴다.
- *   판: 4행(위)/3행/2행/1행(아래), 각 행은 a열..d열. 'B' 흑, 'W' 백, '.' 빈점. 좌표 a1 = a열 1행.
+ * Certificate (certificate.txt): the value of every D8 representative with |A| >= 9 among the
+ * positions of rank 0-7 that are reachable from the empty board.
+ *     <rank> <board> -> W <move>   the mover wins.  <move> is legal, and in its child the opponent (the next mover) loses.
+ *     <rank> <board> -> L          the mover loses.  In the child of every legal move the opponent wins.
+ *   board: row 4 (top)/row 3/row 2/row 1 (bottom), each row from column a to d.  'B' Black, 'W' White,
+ *   '.' vacancy.  The coordinate a1 is column a, row 1.
  *
- * 이 검증기는
- *   - 오라클 값표(values_3pow16.bin), tools/ 의 코드, 외부 라이브러리를 쓰지 않는다.
- *   - 게임 트리 탐색(미니맥스)을 하지 않는다. 자식의 값은 "증명서에 적힌 값"이거나 "T6 가 주는 값"뿐이다.
+ * This verifier
+ *   - uses neither the solver's table of values (values_3pow16.bin), nor any code in tools/, nor any external library;
+ *   - performs no game-tree search (minimax).  The value of a child is either the value written in the
+ *     certificate or the value given by T6.
+ * (T2, T3, T4, T6 are working labels of the project; T6 is Theorem 3.14 of the paper, the rule for at most
+ * eight active vacancies.  Appendix B of the paper relates the labels to its statements.)
  *
- * 검사 항목 (README.md 와 같은 번호)
- *   1. 파싱 엄격성: 형식, 2글자 좌표(a1–d4), 중복 판.
- *   2. 도달 완전성: 빈 판에서 rank 7 까지 합법 착수로 닿는 모든 D8 대표형을 직접 열거하고(순방향 열거, 값 판단 없음),
- *      |A| >= 9 인 것이 빠짐없이 증명서에 있음을 확인한다. 증명서의 모든 판이 그 열거 안에 있음도 확인한다.
- *   3. 국면 정합성: 유효한 판, 돌 수 = rank, 차례 일치, D8 대표형, |A| >= 9.
- *   4. 값 인증: W v — v 합법, 자식이 증명서의 L 노드이거나 (|A| <= 8) T6 으로 선수 패.
- *               L   — 모든 합법수의 자식이 증명서의 W 노드이거나 (|A| <= 8) T6 으로 선수 승.
- *      T6 은 Σ8+ 서명만 읽는 상향식 집합 연산이다 (T6 원문 §1–§4). 수준 1–3 에서는 T4 의 닫힌식과
- *      그림자 형태 V_k \ ∂L_{k-1} 이 같은 집합인지 매번 교차 확인한다.
- *   5. 비순환성: 자식의 rank 는 언제나 rank + 1 이다 (돌 수로 정해지고, 항목 3 이 증명서의 rank 표기를 묶는다).
+ * Checks (same numbering as README.md)
+ *   1. Strict parsing: format, two-character coordinates (a1-d4), duplicate boards.
+ *   2. Completeness of the reachable set: all D8 representatives reachable from the empty board by legal
+ *      moves up to rank 7 are enumerated directly (forward enumeration, no value judgement), and every one
+ *      with |A| >= 9 must be in the certificate.  Every board of the certificate must be in the enumeration.
+ *   3. Consistency of the positions: valid board, number of stones = rank, correct side to move,
+ *      D8 representative, |A| >= 9.
+ *   4. Certification of the values:
+ *        W v -- v is legal; the child is an L node of the certificate, or (|A| <= 8) the mover loses by T6.
+ *        L   -- the child of every legal move is a W node of the certificate, or (|A| <= 8) the mover wins by T6.
+ *      T6 is a bottom-up set computation that reads only the signature Sigma8+ (T6, sections 1-4).  At levels 1-3
+ *      the closed form of T4 and the shadow form V_k \ shadow(L_{k-1}) are cross-checked to be the same set every time.
+ *   5. Acyclicity: the rank of a child is always rank + 1 (it is the number of stones, and check 3 ties the
+ *      rank written in the certificate to it).
  *
- * 빌드: gcc -O2 -std=c99 -o verify_strong4 verify_strong4.c
- * 사용: verify_strong4 [certificate.txt]
- * (VERIFY_NO_MAIN 을 정의하면 main 없이 컴파일된다. 자체 점검 selftest_t6.c 가 함수만 가져다 쓴다.)
+ * Build: gcc -O2 -std=c99 -o verify_strong4 verify_strong4.c
+ * Usage: verify_strong4 [certificate.txt]
+ * (With VERIFY_NO_MAIN defined the file compiles without main; the self-check selftest_t6.c uses only its functions.)
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -33,23 +43,23 @@
 #define BLACK 0
 #define WHITE 1
 
-static unsigned char POP[65536];       /* 16비트 마스크의 원소 수 */
+static unsigned char POP[65536];       /* number of elements of a 16-bit mask */
 static int T3[65536];                  /* sum 3^p over p in mask */
-static unsigned short IMG[8][65536];   /* D8 대칭 g 에 의한 마스크의 상 */
-static int T1[256];                    /* 활성점(<= 8) 마스크의 3진 가중합 */
+static unsigned short IMG[8][65536];   /* image of a mask under the D8 symmetry g */
+static int T1[256];                    /* ternary weight sum of a mask of active points (<= 8) */
 
 static int lowidx(unsigned m) { int i = 0; while (!(m & 1u)) { m >>= 1; i++; } return i; }
 
-/* ---------------- 규칙 (포획·자살 금지, 패스 없음) ---------------- */
-/* 칸 p = (행-1)*4 + (열 번호).  이웃 집합: 위·아래(±4), 좌·우(±1, 행을 넘지 않게) */
+/* ---------------- rules (no capture, no suicide, no pass) ---------------- */
+/* point p = (row-1)*4 + (column index).  Neighbours: up/down (+-4), left/right (+-1, not across a row end) */
 static unsigned nbr(unsigned m) {
     return ((m << 4) | (m >> 4) | ((m & 0x7777u) << 1) | ((m & 0xEEEEu) >> 1)) & 0xFFFFu;
 }
-static unsigned group_of(unsigned seed, unsigned stones) {      /* seed 를 품은 군 */
+static unsigned group_of(unsigned seed, unsigned stones) {      /* the group containing seed */
     unsigned g = seed, ng;
     for (;;) { ng = (g | nbr(g)) & stones; if (ng == g) return g; g = ng; }
 }
-static int valid_pos(unsigned bm, unsigned wm) {                /* 유효: 모든 군에 활로가 있다 */
+static int valid_pos(unsigned bm, unsigned wm) {                /* valid: every group has a liberty */
     unsigned empty = 0xFFFFu & ~(bm | wm);
     int c;
     for (c = 0; c < 2; c++) {
@@ -62,7 +72,7 @@ static int valid_pos(unsigned bm, unsigned wm) {                /* 유효: 모�
     }
     return 1;
 }
-static unsigned legal_mask(unsigned bm, unsigned wm, int colour) {   /* 합법 <=> 둔 뒤의 판이 유효 */
+static unsigned legal_mask(unsigned bm, unsigned wm, int colour) {   /* legal <=> the position after the move is valid */
     unsigned e = 0xFFFFu & ~(bm | wm), out = 0, t;
     for (t = e; t; t &= t - 1) {
         unsigned b = t & (0u - t);
@@ -71,8 +81,8 @@ static unsigned legal_mask(unsigned bm, unsigned wm, int colour) {   /* 합법 <
     return out;
 }
 
-/* ---------------- D8 대표형 ---------------- */
-static int canon(unsigned bm, unsigned wm, unsigned *cb, unsigned *cw) {   /* 3진 부호가 가장 작은 상 */
+/* ---------------- D8 representative ---------------- */
+static int canon(unsigned bm, unsigned wm, unsigned *cb, unsigned *cw) {   /* the image with the smallest ternary code */
     int best = -1, g;
     for (g = 0; g < 8; g++) {
         unsigned b = IMG[g][bm], w = IMG[g][wm];
@@ -104,19 +114,19 @@ static void init_tables(void) {
     for (m = 0; m < 256; m++) T1[m] = T3[m];
 }
 
-/* ---------------- R+ 자료와 서명 Σ8+ (T2 §2, T3 머리말, T6 §2) ---------------- */
+/* ---------------- R+ datum and signature Sigma8+ (T2 section 2, T3 preamble, T6 section 2) ---------------- */
 typedef struct {
     int n, mover;
-    unsigned S[2][8];          /* 지지 그래프 S_c (활성점 0..n-1) */
-    unsigned B[2][32]; int nb[2];   /* 크기 4 이하 거짓 기록족 */
-    unsigned T[2];             /* 안전점 */
+    unsigned S[2][8];          /* support graph S_c (active points 0..n-1) */
+    unsigned B[2][32]; int nb[2];   /* family of false records of size <= 4 */
+    unsigned T[2];             /* safe points */
 } Sig;
 
-/* 활성점 수 |A| 를 돌려준다. |A| <= 8 이면 서명을 채운다. */
+/* Returns the number of active points |A|.  Fills the signature if |A| <= 8. */
 static int make_sig(unsigned bm, unsigned wm, int mover, Sig *s) {
     unsigned e = 0xFFFFu & ~(bm | wm);
-    unsigned A = legal_mask(bm, wm, BLACK) | legal_mask(bm, wm, WHITE);   /* 활성점 */
-    unsigned Z = e & ~A, t;                                               /* 고정점 Fr(P) */
+    unsigned A = legal_mask(bm, wm, BLACK) | legal_mask(bm, wm, WHITE);   /* active points */
+    unsigned Z = e & ~A, t;                                               /* frozen points Fr(P) */
     int idx[16], pts[16], n = 0, c, i, j;
     for (t = A; t; t &= t - 1) { int p = lowidx(t); idx[p] = n; pts[n++] = p; }
     if (n > 8) return n;
@@ -126,7 +136,7 @@ static int make_sig(unsigned bm, unsigned wm, int mover, Sig *s) {
         unsigned gamma[8], touch = 0;
         for (i = 0; i < n; i++) {
             LOC(gamma[i], nbr(1u << pts[i]) & A);                          /* Γ = G[A] */
-            if (nbr(1u << pts[i]) & Z) touch |= 1u << i;                   /* 고정점에 이웃한 활성점 */
+            if (nbr(1u << pts[i]) & Z) touch |= 1u << i;                   /* active points adjacent to a frozen point */
         }
         for (c = 0; c < 2; c++) {
             unsigned st = c ? wm : bm, rest = st;
@@ -135,15 +145,20 @@ static int make_sig(unsigned bm, unsigned wm, int mover, Sig *s) {
             while (rest) {
                 unsigned g = group_of(rest & (0u - rest), st), lib = nbr(g) & e, rec;
                 rest &= ~g;
-                if (lib & Z) { LOC(rec, lib & A); s->T[c] |= rec; }        /* 참 군: 활로의 활성점은 안전점 */
-                else {                                                     /* 거짓 군: 활로 집합이 거짓 기록 */
+                if (lib & Z) { LOC(rec, lib & A); s->T[c] |= rec; }        /* true group: the active points among its liberties are safe points */
+                else {                                                     /* false group: its liberty set is a false record */
                     unsigned x;
                     LOC(rec, lib);
-                    for (x = rec; x; x &= x - 1) s->S[c][lowidx(x)] |= rec & ~(x & (0u - x));   /* 지지 간선: 모든 기록 */
-                    if (POP[rec] <= 4) {                                   /* 집합으로는 크기 4 이하만 */
+                    for (x = rec; x; x &= x - 1) s->S[c][lowidx(x)] |= rec & ~(x & (0u - x));   /* support edges: from every record */
+                    if (POP[rec] <= 4) {                                   /* as sets, only records of size <= 4 */
                         int dup = 0;
                         for (j = 0; j < s->nb[c]; j++) if (s->B[c][j] == rec) dup = 1;
-                        if (!dup) s->B[c][s->nb[c]++] = rec;
+                        if (!dup) {
+                            /* Bounds check for the fixed-size array B[c][32].  It cannot fail: one colour has at
+                             * most 8 groups on the 4x4 board.  If it ever did, stop rather than drop a record. */
+                            if (s->nb[c] < 32) s->B[c][s->nb[c]++] = rec;
+                            else { fprintf(stderr, "internal error: more than 32 false records\n"); exit(2); }
+                        }
                     }
                 }
             }
@@ -153,17 +168,17 @@ static int make_sig(unsigned bm, unsigned wm, int mover, Sig *s) {
     return n;
 }
 
-/* ---------------- T6: Σ8+ 만 읽는 상향식 집합 연산 ---------------- */
+/* ---------------- T6: bottom-up set computation that reads only Sigma8+ ---------------- */
 static const Sig *G; static unsigned FULL;
-static long t6_internal_errors = 0;    /* T6.1(a) 전제 위반 또는 닫힌식/그림자 불일치 (있으면 안 된다) */
+static long t6_internal_errors = 0;    /* violated premise of T6.1(a), or closed form / shadow form mismatch (must not occur) */
 
-static int hit(int c, unsigned W) {                    /* hit_c(W): 모든 거짓 c 기록이 W 와 만난다 */
+static int hit(int c, unsigned W) {                    /* hit_c(W): every false record of colour c meets W */
     int j;
-    if (POP[FULL & ~W] > 4) t6_internal_errors++;      /* T6.1(a): 여집합이 4점 이하일 때만 B_c 로 판정된다 */
+    if (POP[FULL & ~W] > 4) t6_internal_errors++;      /* T6.1(a): B_c decides this only when the complement has at most 4 points */
     for (j = 0; j < G->nb[c]; j++) if (!(G->B[c][j] & W)) return 0;
     return 1;
 }
-/* S_c[C] 의 성분을 하나씩 꺼낸다. *rest 에서 그 성분을 지우고, 성분과 그 S_c 이웃(성분 밖)을 돌려준다. */
+/* Takes out one component of S_c[C]: removes it from *rest and returns the component and its S_c-neighbours outside it. */
 static unsigned next_comp(int c, unsigned C, unsigned *rest, unsigned *nb) {
     unsigned g = *rest & (0u - *rest), ng, n2, t;
     for (;;) {
@@ -183,7 +198,7 @@ static int all_comps_meet(int c, unsigned C, unsigned target) {
 }
 static int phi(int c, unsigned C) { return all_comps_meet(c, C, G->T[c]) && hit(c, C); }             /* φ_c(C) */
 static int anc(int c, unsigned C, int t) { return all_comps_meet(c, C | (1u << t), G->T[c] | (1u << t)); }  /* anc_c(C,t) */
-static int theorem_v(unsigned CB, unsigned CW) {       /* 정리 V: (V1) ∧ (V2), 두 색 */
+static int theorem_v(unsigned CB, unsigned CW) {       /* Theorem V: (V1) and (V2), both colours */
     unsigned U = FULL & ~(CB | CW);
     int c;
     for (c = 0; c < 2; c++) {
@@ -193,7 +208,7 @@ static int theorem_v(unsigned CB, unsigned CW) {       /* 정리 V: (V1) ∧ (V2
     }
     return 1;
 }
-static unsigned link_of(int x, unsigned C) {           /* 피난점 링크 H_x(C) (T4 §3). C 는 상대 y 의 집합 */
+static unsigned link_of(int x, unsigned C) {           /* refuge link H_x(C) (T4 section 3).  C is a set of the opponent y */
     int y = 1 - x, t;
     unsigned out = 0;
     for (t = 0; t < G->n; t++) {
@@ -207,16 +222,16 @@ static unsigned link_of(int x, unsigned C) {           /* 피난점 링크 H_x(C
     return out;
 }
 
-static unsigned char inV[9][6561], inL[9][6561];       /* 수준 k 의 V_k, L_k (패턴 (M,O) 의 3진 부호로 색인) */
+static unsigned char inV[9][6561], inL[9][6561];       /* V_k, L_k of level k (indexed by the ternary code of the pattern (M,O)) */
 
-/* T6 정리 (4): 루트 패턴 (∅, ∅) ∈ L_n  <=>  선수가 진다.  1 = 선수 패, 0 = 선수 승 */
+/* T6, statement (4): the root pattern (empty, empty) is in L_n  <=>  the mover loses.  1 = mover loses, 0 = mover wins */
 static int t6_mover_loses(const Sig *s) {
     int n = s->n, X = s->mover, k;
     unsigned M, O;
     G = s; FULL = (1u << n) - 1u;
     for (k = 0; k <= n; k++) {
         int d = n - k, a = d / 2, b = d - a;           /* |M| = floor(d/2), |O| = ceil(d/2) */
-        int m = (d % 2 == 0) ? X : 1 - X;              /* 수준 k 의 선수 */
+        int m = (d % 2 == 0) ? X : 1 - X;              /* the mover of level k */
         memset(inV[k], 0, 6561); memset(inL[k], 0, 6561);
         for (M = 0; M <= FULL; M++) {
             if (POP[M] != a) continue;
@@ -228,7 +243,7 @@ static int t6_mover_loses(const Sig *s) {
                 code = T1[M] + 2 * T1[O];
                 inV[k][code] = 1;
                 U = FULL & ~(M | O);
-                shadow = 1;                            /* 그림자 형태: (M,O) ∈ V_k \ ∂L_{k-1} */
+                shadow = 1;                            /* shadow form: (M,O) in V_k \ shadow(L_{k-1}) */
                 if (k >= 1)
                     for (t = U; t; t &= t - 1)
                         if (inL[k - 1][T1[O] + 2 * T1[M | (t & (0u - t))]]) { shadow = 0; break; }
@@ -253,9 +268,9 @@ static int t6_mover_loses(const Sig *s) {
 }
 
 #ifndef VERIFY_NO_MAIN
-/* ---------------- 증명서 ---------------- */
-static unsigned char *cert;            /* 0 없음, 1 L, 2 + v : W v      (D8 대표형의 3진 부호로 색인) */
-static unsigned char *flag;            /* 비트 0: 순방향 열거에서 도달, 비트 1: T6 계산됨, 비트 2: T6 결과 = 선수 패 */
+/* ---------------- certificate ---------------- */
+static unsigned char *cert;            /* 0 absent, 1 L, 2 + v : W v      (indexed by the ternary code of the D8 representative) */
+static unsigned char *flag;            /* bit 0: reached in the forward enumeration, bit 1: T6 computed, bit 2: T6 result = mover loses */
 typedef struct { unsigned short bm, wm; int line; } Node;
 static Node *nodes; static long nnodes = 0;
 static long errors = 0;
@@ -275,15 +290,15 @@ static void err(const char *msg, long line, unsigned bm, unsigned wm) {
 }
 
 static long st_edges_node = 0, st_edges_t6 = 0, st_t6_evals = 0;
-/* 자식 (cb, cw; 선수 cm) 에서 선수가 지는가: 1 패, 0 승, -1 판정 불가(오류) */
+/* Does the mover lose in the child (cb, cw; mover cm)?  1 loses, 0 wins, -1 undecidable (error) */
 static int child_loses(unsigned cb, unsigned cw, int cm) {
     unsigned b, w;
     int code = canon(cb, cw, &b, &w);
     static Sig s;
-    if (cert[code]) { st_edges_node++; return cert[code] == 1; }           /* 증명서의 노드: 적힌 값 */
+    if (cert[code]) { st_edges_node++; return cert[code] == 1; }           /* node of the certificate: the written value */
     if (!(flag[code] & 2)) {
         int n = make_sig(b, w, cm, &s);
-        if (n > 8) return -1;                                              /* |A| >= 9 인데 증명서에 없다 */
+        if (n > 8) return -1;                                              /* |A| >= 9 but not in the certificate */
         flag[code] |= 2; st_t6_evals++;
         if (t6_mover_loses(&s)) flag[code] |= 4;
     }
@@ -309,7 +324,7 @@ int main(int argc, char **argv) {
     if (!cert || !flag || !nodes || !front || !next) { printf("out of memory\n"); return 2; }
     memset(by_rank, 0, sizeof by_rank);
 
-    /* ---- 검사 1, 3: 읽기와 국면 정합성 ---- */
+    /* ---- checks 1, 3: reading and consistency of the positions ---- */
     f = fopen(path, "rb");
     if (!f) { printf("cannot open %s\n", path); return 2; }
     while (fgets(line, sizeof line, f)) {
@@ -319,7 +334,7 @@ int main(int argc, char **argv) {
         ln++;
         while (len && (line[len - 1] == '\n' || line[len - 1] == '\r')) line[--len] = 0;
         if (len == 0 || line[0] == '#') continue;
-        /* 형식:  d SP bbbb/bbbb/bbbb/bbbb SP - > SP (L | W SP xy)      길이 26 또는 29 */
+        /* format:  d SP bbbb/bbbb/bbbb/bbbb SP - > SP (L | W SP xy)      length 26 or 29 */
         if (!(len == 26 || len == 29) || line[0] < '0' || line[0] > '7' || line[1] != ' ' || line[21] != ' '
             || line[22] != '-' || line[23] != '>' || line[24] != ' ') bad = 1;
         for (k = 0; k < 19 && !bad; k++) {
@@ -356,7 +371,7 @@ int main(int argc, char **argv) {
     }
     fclose(f);
 
-    /* ---- 검사 2: 도달 완전성 (빈 판에서 rank 7 까지 합법 착수로 닿는 D8 대표형의 순방향 열거) ---- */
+    /* ---- check 2: completeness (forward enumeration of the D8 representatives reachable from the empty board by legal moves up to rank 7) ---- */
     nf = 1; front[0].bm = 0; front[0].wm = 0; front[0].line = 0; flag[0] |= 1;
     for (r = 0; r <= 7; r++) {
         nn = 0; reached[r] = nf; reached_resid[r] = 0;
@@ -386,10 +401,10 @@ int main(int argc, char **argv) {
             unreachable++; err("certificate position is not reachable from the empty board", nodes[i].line, nodes[i].bm, nodes[i].wm);
         }
 
-    /* ---- 검사 4, 5: 값 인증 ---- */
+    /* ---- checks 4, 5: certification of the values ---- */
     for (i = 0; i < nnodes; i++) {
         unsigned bm = nodes[i].bm, wm = nodes[i].wm, t;
-        int rank = POP[bm | wm], m = rank % 2;                 /* 선수: rank 짝수 = 흑 */
+        int rank = POP[bm | wm], m = rank % 2;                 /* mover: even rank = Black */
         int c = cert[T3[bm] + 2 * T3[wm]], res;
         unsigned legal = legal_mask(bm, wm, m);
         if (c >= 2) {                                           /* W v */

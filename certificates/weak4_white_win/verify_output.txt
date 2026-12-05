@@ -1,4 +1,4 @@
-증명서: certificate.txt
+certificate: certificate.txt
   nodes                              935
   by_rank                            {1: 3, 3: 30, 5: 182, 7: 720}
   closed_by_T6_after_white_move      720
@@ -9,6 +9,6 @@
   t6_evaluations                     632
   t52_evaluations                    12
   nodes_not_referenced               0
-  seconds                            13.9
+  seconds                            14.2
   errors                             0
-결과: 통과 (오류 0건)
+result: PASS (0 errors)

@@ -1,16 +1,16 @@
 /-
-NoGo4.Symmetry -- D8 불변성.   (Stage 1a)
+NoGo4.Symmetry -- D8 invariance.
 
-  1. 사양 수준: 격자 자기동형 σ 로 판을 당겨 온 pull σ B 는 Valid, Legal, Wins, Loses 를 보존한다.
-  2. 마스크 수준: flipV, flipH, transp 는 격자 자기동형의 작용이다.
-  3. d8_wins_iff: d8Match b w b' w' = true 이면 두 판의 승패가 같다.
+  1. Specification level: the pull-back pull σ B of a board along a grid automorphism σ preserves Valid, Legal, Wins, Loses.
+  2. Mask level: flipV, flipH, transp are actions of grid automorphisms.
+  3. d8_wins_iff: if d8Match b w b' w' = true, the two boards have the same outcome.
 -/
 import NoGo4.Bridge
 namespace NoGo4
 
-/-! ### 사양 수준 -/
+/-! ### Specification level -/
 
-/-- σ 는 격자 자기동형이고 τ 는 그 역이다. -/
+/-- σ is a grid automorphism and τ is its inverse. -/
 structure GridAuto (σ τ : Pt → Pt) : Prop where
   left : ∀ p, τ (σ p) = p
   right : ∀ p, σ (τ p) = p
@@ -28,7 +28,7 @@ theorem GridAuto.comp {σ₁ τ₁ σ₂ τ₂ : Pt → Pt} (h₁ : GridAuto σ�
   ⟨fun p => by simp [h₁.left, h₂.left], fun p => by simp [h₁.right, h₂.right],
    fun p q h => h₁.adj _ _ (h₂.adj _ _ h), fun p q h => h₂.adj_inv _ _ (h₁.adj_inv _ _ h)⟩
 
-/-- 판을 σ 로 당겨 온 것: 새 판의 점 p 에는 옛 판의 σ p 의 상태가 온다. -/
+/-- The pull-back of a board along σ: the point p of the new board gets the state of σ p in the old board. -/
 def pull (σ : Pt → Pt) (B : Board) : Board := fun p => B (σ p)
 
 theorem pull_pull_inv {σ τ : Pt → Pt} (h : GridAuto σ τ) (B : Board) : pull τ (pull σ B) = B := by
@@ -89,7 +89,7 @@ theorem loses_pull_iff {σ τ : Pt → Pt} (h : GridAuto σ τ) {B : Board} {c :
     Loses (pull σ B) c ↔ Loses B c :=
   ⟨fun hw => by have := loses_pull h.symm hw; rwa [pull_pull_inv h] at this, loses_pull h⟩
 
-/-- 두 판이 격자 자기동형으로 옮겨진다. -/
+/-- The two boards are carried into each other by a grid automorphism. -/
 def D8Rel (B B' : Board) : Prop := ∃ σ τ, GridAuto σ τ ∧ B' = pull σ B
 
 theorem D8Rel.refl (B : Board) : D8Rel B B := ⟨_, _, GridAuto.id, rfl⟩
@@ -106,13 +106,13 @@ theorem D8Rel.loses_iff {B B' : Board} (h : D8Rel B B') (c : Color) : Loses B c 
   obtain ⟨σ, τ, hσ, rfl⟩ := h
   exact (loses_pull_iff hσ).symm
 
-/-! ### 마스크 수준: 점의 사상 -/
+/-! ### Mask level: maps of points -/
 
-/-- 상하 반사의 점 사상. -/
+/-- The point map of the top-bottom reflection. -/
 def fvN (i : Nat) : Nat := i + 12 - 8 * (i / 4)
-/-- 좌우 반사의 점 사상. -/
+/-- The point map of the left-right reflection. -/
 def fhN (i : Nat) : Nat := i + 3 - 2 * (i % 4)
-/-- 대각 반사의 점 사상. -/
+/-- The point map of the diagonal reflection. -/
 def tpN (i : Nat) : Nat := 4 * (i % 4) + i / 4
 
 theorem testBit_flipV (x i : Nat) (hi : i < 16) : (flipV x).testBit i = x.testBit (fvN i) := by
@@ -136,11 +136,11 @@ theorem testBit_transp (x i : Nat) (hi : i < 16) : (transp x).testBit i = x.test
   rcases cases16 hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     simp [tpN, litBit 33825, litBit 2114, litBit 132, litBit 8]
 
-/-- 상하 반사 (점). -/
+/-- Top-bottom reflection (points). -/
 def sV (p : Pt) : Pt := ⟨fvN p.val, by have := p.isLt; unfold fvN; omega⟩
-/-- 좌우 반사 (점). -/
+/-- Left-right reflection (points). -/
 def sH (p : Pt) : Pt := ⟨fhN p.val, by have := p.isLt; unfold fhN; omega⟩
-/-- 대각 반사 (점). -/
+/-- Diagonal reflection (points). -/
 def sT (p : Pt) : Pt := ⟨tpN p.val, by have := p.isLt; unfold tpN; omega⟩
 
 theorem autoV : GridAuto sV sV := by
@@ -202,12 +202,12 @@ theorem d8Match_rel {b w b' w' : Nat} (h : d8Match b w b' w' = true) : D8Rel (to
   · rw [toBoard_flipH]; exact rT.step autoH
   · rw [toBoard_rev16]; exact (rT.step autoV).step autoH
 
-/-- D8 불변성: (b', w') 가 (b, w) 의 D8 상이면 두 판에서 c 의 승리가 동치다. -/
+/-- D8 invariance: if (b', w') is a D8 image of (b, w), then c wins on one board iff c wins on the other. -/
 theorem d8_wins_iff {b w b' w' : Nat} (h : d8Match b w b' w' = true) (c : Color) :
     Wins (toBoard b w) c ↔ Wins (toBoard b' w') c :=
   (d8Match_rel h).wins_iff c
 
-/-- D8 불변성 (패배). -/
+/-- D8 invariance (losing). -/
 theorem d8_loses_iff {b w b' w' : Nat} (h : d8Match b w b' w' = true) (c : Color) :
     Loses (toBoard b w) c ↔ Loses (toBoard b' w') c :=
   (d8Match_rel h).loses_iff c

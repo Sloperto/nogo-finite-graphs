@@ -1,5 +1,5 @@
 """All rot180+colour-swap symmetric 4x4 positions (Black to move): where can the mirror reply fail?
-(오라클 진단 계측치 — 증명 아님)
+(oracle diagnostic measurement, not a proof)
 For each symmetric valid position S and each legal Black move q:
   - is White's mirror reply 15-q legal?  If not, why (capture of a Black group / suicide)?
   - value of S (Black to move) and value after q, mirror.

@@ -1,4 +1,4 @@
-"""Random finite simple graph positions for gate8 'E' lines (오라클 진단용 표본).
+"""Random finite simple graph positions for gate8 'E' lines (samples for oracle diagnostics).
 Built to contain size-4 (and larger) false records and nonempty safe sets T_B, T_W:
   - n_act empties with random empty-empty edges
   - 0-2 frozen gadgets f (+ single-liberty stones b0, w0 touching only f), f joined to random empties

@@ -1,4 +1,4 @@
-"""Oracle diagnostic for NoGo 4x4 rank<=8 terrain (오라클 진단 계측치 — 증명 아님).
+"""Oracle diagnostic for NoGo 4x4 rank<=8 terrain (oracle diagnostic measurement, not a proof).
 
 Input : data/orbits_rank_le8.bin from `oracle4.exe --dump <file> 8`
         (one record per D8 orbit: int32 canonical id, rank, code, orbit size, oneply)

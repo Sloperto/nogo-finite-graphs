@@ -1,29 +1,29 @@
 /-
-NoGo4.Bridge -- 비트마스크 표현과 사양의 동치.   (Stage 1a)
+NoGo4.Bridge -- equivalence of the bitmask representation and the specification.
 
-  toBoard b w               : 마스크 쌍이 나타내는 사양의 판
+  toBoard b w               : the board of the specification represented by the pair of masks
   valid_iff                 : valid b w = true  ↔  Valid (toBoard b w)
   legalAt_iff               : legalAt b w blk p = true  ↔  Legal (toBoard b w) (col blk) p
-  testBit_legalMask         : legalMask 의 비트 = legalAt
+  testBit_legalMask         : bit of legalMask = legalAt
 -/
 import NoGo4.Spec
 import NoGo4.Graph
 namespace NoGo4
 
-/-- 마스크 쌍 (흑 b, 백 w) 이 나타내는 판. -/
+/-- The board represented by the pair of masks (black b, white w). -/
 def toBoard (b w : Nat) : Board :=
   fun p => bif b.testBit p.val then Cell.black else bif w.testBit p.val then Cell.white else Cell.empty
 
-/-- blk = true 면 흑, false 면 백. -/
+/-- blk = true means Black, false means White. -/
 def col (blk : Bool) : Color := bif blk then Color.black else Color.white
 
-/-- 마스크 쌍이 판을 나타낸다: 16비트 안에 있고 겹치지 않는다. -/
+/-- The pair of masks represents a board: the masks lie within 16 bits and are disjoint. -/
 structure OkM (b w : Nat) : Prop where
   hb : b < 65536
   hw : w < 65536
   disj : b &&& w = 0
 
-/-- 빈 점의 마스크. -/
+/-- The mask of the vacant points. -/
 def emp (b w : Nat) : Nat := 0xFFFF ^^^ (b ||| w)
 
 theorem disj_bit {b w : Nat} (h : b &&& w = 0) {i : Nat} (hb : b.testBit i = true) : w.testBit i = false := by
@@ -47,7 +47,7 @@ theorem emp_iff {b w : Nat} (h : OkM b w) {i : Nat} (hi : i < 16) :
   rw [testBit_emp h]
   cases b.testBit i <;> cases w.testBit i <;> simp [hi]
 
-/-! ### toBoard 의 값 -/
+/-! ### Values of toBoard -/
 
 theorem toBoard_black {b w : Nat} {p : Pt} : toBoard b w p = Cell.black ↔ b.testBit p.val = true := by
   unfold toBoard
@@ -71,7 +71,7 @@ theorem adj_iff {p q : Pt} : Adj p q ↔ AdjN p.val q.val := by
   have := q.isLt
   omega
 
-/-! ### Conn 과 Reach -/
+/-! ### Conn and Reach -/
 
 theorem conn_to_reach {B : Board} {st : Nat} {k : Cell} (hk : ∀ r : Pt, B r = k → st.testBit r.val = true)
     {p q : Pt} (hp : B p = k) (h : Conn B p q) : Reach st p.val q.val := by
@@ -89,7 +89,7 @@ theorem reach_to_conn {B : Board} {st : Nat} {k : Cell} (hk : ∀ r : Pt, st.tes
     refine ⟨hadj.lt_right, Conn.step hc (adj_iff.2 hadj) ?_⟩
     rw [hk ⟨_, hadj.lt_right⟩ hr, hp]
 
-/-! ### 유효성 -/
+/-! ### Validity -/
 
 theorem valid_spec_iff {b w : Nat} (h : OkM b w) :
     Valid (toBoard b w) ↔ AliveM b (emp b w) ∧ AliveM w (emp b w) := by
@@ -130,16 +130,16 @@ theorem valid_eq (b w : Nat) : valid b w = (alive b (emp b w) && alive w (emp b 
   simp only [raw_xor, raw_or]
   cases alive b (65535 ^^^ (b ||| w)) <;> rfl
 
-/-- 마스크 수준의 유효성: 두 색 모두 활로가 있다. -/
+/-- Validity at the level of masks: both colours have liberties. -/
 theorem valid_iff_alive {b w : Nat} (h : OkM b w) :
     valid b w = true ↔ AliveM b (emp b w) ∧ AliveM w (emp b w) := by
   rw [valid_eq, Bool.and_eq_true, alive_iff h.hb (emp_lt h), alive_iff h.hw (emp_lt h)]
 
-/-- 비트마스크 valid 는 사양의 Valid 와 같다. -/
+/-- The bitmask function valid agrees with Valid of the specification. -/
 theorem valid_iff {b w : Nat} (h : OkM b w) : valid b w = true ↔ Valid (toBoard b w) := by
   rw [valid_iff_alive h, valid_spec_iff h]
 
-/-! ### 착수 -/
+/-! ### Moves -/
 
 theorem nz_and_bit (x p : Nat) : nz (x &&& bit p) = x.testBit p := by
   rw [nz_eq]
@@ -205,7 +205,7 @@ theorem toBoard_put_white {b w : Nat} {p : Pt} (hb : b.testBit p.val = false) :
   · have : p.val ≠ q.val := fun e => hq (Fin.ext e.symm)
     simp [hq, this]
 
-/-- 착수 뒤의 마스크 쌍. -/
+/-- The pair of masks after a move. -/
 def putM (b w : Nat) (blk : Bool) (p : Nat) : Nat × Nat :=
   bif blk then (b ||| bit p, w) else (b, w ||| bit p)
 
@@ -233,7 +233,7 @@ theorem toBoard_put {b w : Nat} (blk : Bool) {p : Pt} (he : (b ||| w).testBit p.
     have hb : b.testBit p.val = false := by cases hb : b.testBit p.val <;> simp_all
     exact toBoard_put_white (w := w) hb
 
-/-- 비트마스크 legalAt 은 사양의 Legal 과 같다. -/
+/-- The bitmask function legalAt agrees with Legal of the specification. -/
 theorem legalAt_iff {b w : Nat} (h : OkM b w) (blk : Bool) (p : Pt) :
     legalAt b w blk p.val = true ↔ Legal (toBoard b w) (col blk) p := by
   rw [legalAt_eq]
@@ -254,7 +254,7 @@ theorem legalAt_iff {b w : Nat} (h : OkM b w) (blk : Bool) (p : Pt) :
     rw [← toBoard_put blk he, ← valid_iff (h.put blk p.isLt he)]
     simp [hemp]
 
-/-- legalMask 의 비트는 legalAt 이다. -/
+/-- The bits of legalMask are legalAt. -/
 theorem testBit_legalMask (b w : Nat) (blk : Bool) :
     ∀ k i, (legalMask b w blk k).testBit i = (decide (i < k) && legalAt b w blk i)
   | 0, i => by simp [legalMask]
@@ -286,7 +286,7 @@ theorem legalMask_lt (b w : Nat) (blk : Bool) : legalMask b w blk 16 < 65536 := 
   have : ¬ i < 16 := by omega
   simp [this]
 
-/-- okBoard 가 참이면 마스크 쌍은 유효한 판을 나타낸다. -/
+/-- If okBoard is true, the pair of masks represents a valid board. -/
 theorem okBoard_iff {b w : Nat} : okBoard b w = true ↔ OkM b w ∧ valid b w = true := by
   unfold okBoard
   simp only [raw_and]
@@ -306,7 +306,7 @@ theorem okBoard_iff {b w : Nat} : okBoard b w = true ↔ OkM b w ∧ valid b w =
     have h2 : w ≤ 65535 := by have := hok.hw; omega
     simp [h1, h2, hok.disj, hv]
 
-/-- legalMask 의 비트는 사양의 합법수와 일치한다. -/
+/-- The bits of legalMask agree with the legal moves of the specification. -/
 theorem legalMask_iff {b w : Nat} (h : OkM b w) (blk : Bool) (p : Pt) :
     (legalMask b w blk 16).testBit p.val = true ↔ Legal (toBoard b w) (col blk) p := by
   rw [testBit_legalMask, Bool.and_eq_true, decide_eq_true_eq, legalAt_iff h blk p]

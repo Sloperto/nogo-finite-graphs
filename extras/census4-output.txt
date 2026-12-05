@@ -1,0 +1,8 @@
+Black wins empty board: 0
+Positions: 5820817
+Mover wins: 3823582
+At most eight active: 5262976
+Orbits: 728998
+Open orbits: 70036
+White mirror moves: 24708
+Winning mirror moves: 21080

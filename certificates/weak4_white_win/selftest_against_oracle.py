@@ -1,10 +1,12 @@
-"""selftest_against_oracle.py — 검증기의 부품을 오라클 값표와 대조하는 자체 점검 (오라클 진단 계측치).
+"""selftest_against_oracle.py -- self-check of the verifier's components against the solver's table
+(a diagnostic measurement that uses the table).
 
-검증기(verify_weak4.py) 실행에는 쓰이지 않는다. 검증기의 T6 구현(Σ8⁺ 상향식 집합 연산)과 T5.2 구현이
-옳게 옮겨졌는지를 따로 확인하기 위한 것이다.
-  T6  : |A| <= 8 인 4x4 도달 국면 표본에서 t6_mover_loses == (값표가 선수 패)
-  T5.2: σ-반대칭 도달 국면에서 t52_mirror_wins 가 참이면 값표도 선수(흑) 패
-사용법: python selftest_against_oracle.py [표본 간격, 기본 40]
+It is not used when the verifier (verify_weak4.py) runs.  Its only purpose is to check separately that
+the verifier's implementations of T6 (bottom-up set computation on Sigma8+) and of T5.2 are faithful.
+  T6  : on a sample of reachable 4x4 positions with |A| <= 8, t6_mover_loses == (the table says the mover loses)
+  T5.2: on sigma-antisymmetric reachable positions, if t52_mirror_wins is true the table also says that the mover (Black) loses
+Needs data/values_3pow16.bin and data/orbits_all.bin (see the root README.md, "Solver tables").
+Usage: python selftest_against_oracle.py [sampling step, default 40]
 """
 import os, sys, struct, time
 HERE = os.path.dirname(os.path.abspath(__file__))

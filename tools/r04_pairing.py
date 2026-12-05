@@ -1,4 +1,4 @@
-"""R04-1: mirror with 1-swap re-pairing, and MA-cut test (오라클 진단 계측치 — 증명 아님).
+"""R04-1: mirror with 1-swap re-pairing, and MA-cut test (oracle diagnostic measurement, not a proof).
 
 Pairing strategy: White keeps a perfect matching pi of the empty points (initially sigma = rot180).
 Black plays q -> default reply pi(q).  If White deviates with w != pi(q), the orphaned points pi(q), pi(w)

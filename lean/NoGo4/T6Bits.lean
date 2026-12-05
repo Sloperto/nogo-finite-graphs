@@ -1,17 +1,17 @@
 /-
-NoGo4.T6Bits -- 비트 병렬 T6 = 스칼라 T6 (T6 2단계).   (Stage 1a)
+NoGo4.T6Bits -- bit-parallel T6 = scalar T6 (step 2 of T6).
 
-패턴 번호 j (16비트: 아래 8비트 = C_흑, 위 8비트 = C_백, 꼭짓점 v = sel A 16 v 번째 활성점) 에 대해
-  * validP 의 j 번째 비트 = validS (extM A 0 j n) (extM A 8 j n)
-  * loseAt 의 j 번째 비트 = loseS ... (extM A 0 j n) (extM A 8 j n)        (j 가 R 의 원소일 때)
-를 보이고, 루트 (j = 0) 에서 두 평가기가 같은 값을 낸다는 결론을 얻는다:
+For a pattern number j (16 bits: low 8 bits = C_black, high 8 bits = C_white, vertex v = the active point sel A 16 v) it shows
+  * bit j of validP = validS (extM A 0 j n) (extM A 8 j n)
+  * bit j of loseAt = loseS ... (extM A 0 j n) (extM A 8 j n)        (when j is an element of R)
+and concludes that the two evaluators give the same value at the root (j = 0):
 
   t6MoverLoses_eq : t6MoverLoses b w blk = t6MoverLosesS b w blk
   t6MoverWins_eq  : t6MoverWins b w blk  = t6MoverWinsS b w blk
 
-비트 병렬 판의 전파는 7회이므로 (스칼라 판과 같다) 돌 수 제한 (각 색 4개 이하) 없이
-모든 서로소 패턴에서 두 판이 일치한다.
-증명은 임의의 (U, km) 에 대해 하고 (BitCtx), 마지막에만 U16, Km 을 넣는다.
+The propagation of the bit-parallel version has 7 rounds (as in the scalar version), so the two versions agree on
+all disjoint patterns, with no bound on the number of stones (such as at most 4 per colour).
+The proofs are for arbitrary (U, km) (BitCtx); U16 and Km are substituted only at the end.
 -/
 import NoGo4.T6Game
 namespace NoGo4
@@ -22,7 +22,7 @@ theorem cond_false_eq_and (x y : Bool) : (bif x then y else false) = (x && y) :=
 theorem not_eq_of_iff {x y : Bool} (h : x = true ↔ y = false) : (!x) = y := by
   cases x <;> cases y <;> simp_all
 
-/-! ### 상수: U16, Km -/
+/-! ### Constants: U16, Km -/
 
 theorem testBit_allBelow (m j : Nat) : (allBelow m).testBit j = decide (j < 2 ^ m) := by
   unfold allBelow
@@ -103,7 +103,7 @@ theorem testBit_Km (k j : Nat) : (Km k).testBit j = (decide (j < 65536) && j.tes
   unfold Km
   rw [testBit_kmB, pow16]
 
-/-- 비트 병렬 판의 매개변수 (U, km) 에 대한 가정. -/
+/-- The hypotheses on the parameters (U, km) of the bit-parallel version. -/
 structure BitCtx (U : Nat) (km : Nat → Nat) : Prop where
   hU : ∀ j, U.testBit j = decide (j < 65536)
   hkm : ∀ k j, (km k).testBit j = (decide (j < 65536) && j.testBit k)
@@ -139,9 +139,9 @@ theorem cond_km (bc : BitCtx U km) {j : Nat} (hj : j < 65536) (c : Bool) (k : Na
 
 end BitCtx
 
-/-! ### 번호 붙이기 -/
+/-! ### Numbering -/
 
-/-- 활성점 집합 A 와 그 원소 수 n 에 대한 가정. -/
+/-- The hypotheses on the set A of active points and its number of elements n. -/
 structure SelCtx (A n : Nat) : Prop where
   hA : A < 65536
   hn : n = cnt A 16
@@ -173,7 +173,7 @@ theorem surj (sc : SelCtx A n) {p : Nat} (hp : A.testBit p = true) : ∃ v, v < 
 
 end SelCtx
 
-/-- 패턴 번호 j 의 비트 off..off+n-1 이 나타내는 돌의 판 마스크. -/
+/-- The board mask of the stones represented by the bits off..off+n-1 of the pattern number j. -/
 def extM (A off j n : Nat) : Nat :=
   orUpto (fun v => bif j.testBit (off + v) then bit (sel A 16 v) else 0) n
 
@@ -216,7 +216,7 @@ theorem extM_zero (A off n : Nat) : extM A off 0 n = 0 := by
     rw [Nat.zero_testBit] at h1
     cases h1
 
-/-- 이 색의 비트 위치와 상대 색의 비트 위치: (0, 8) 또는 (8, 0). -/
+/-- The bit position of this colour and that of the other colour: (0, 8) or (8, 0). -/
 def OffPair (off offO : Nat) : Prop := (off = 0 ∧ offO = 8) ∨ (off = 8 ∧ offO = 0)
 
 theorem occ_free {A n : Nat} (sc : SelCtx A n) {off offO : Nat} (ho : OffPair off offO) (j : Nat)
@@ -229,7 +229,7 @@ theorem occ_free {A n : Nat} (sc : SelCtx A n) {off offO : Nat} (ho : OffPair of
   · rw [Nat.zero_add]
     exact And.comm
 
-/-! ### (V1) 의 비트 병렬 판 -/
+/-! ### The bit-parallel version of (V1) -/
 
 theorem recFalse_true {st e A p u : Nat} (h : recFalse st e A p = true)
     (hl : (libs st e p).testBit u = true) (hu : u < 16) : A.testBit u = true := by
@@ -246,7 +246,7 @@ theorem recFalse_true {st e A p u : Nat} (h : recFalse st e A p = true)
     rw [h, Nat.zero_testBit] at this
     cases this
 
-/-- (V1) 의 공통 꼴: 거짓 군마다 D 의 돌이 아닌 활로가 있다. -/
+/-- Common form of (V1): every false group has a liberty that is not a stone of D. -/
 def V1Prop (st e A D : Nat) : Prop :=
   ∀ p, p < 16 → st.testBit p = true → recFalse st e A p = true →
     ∃ u, (libs st e p).testBit u = true ∧ u < 16 ∧ D.testBit u = false
@@ -322,9 +322,9 @@ theorem v1P_iff {U : Nat} {km : Nat → Nat} (bc : BitCtx U km) {A n : Nat} (sc 
       rw [extM_sel sc offO j hv, hall v hv hl] at hDu
       cases hDu
 
-/-! ### (V2) 의 비트 병렬 판 -/
+/-! ### The bit-parallel version of (V2) -/
 
-/-- 패턴 j 가 a v 에 속하는 꼭짓점 v 들의 판 마스크. -/
+/-- The board mask of the vertices v for which the pattern j belongs to a v. -/
 def slice (A n : Nat) (a : Nat → Nat) (j : Nat) : Nat :=
   orUpto (fun v => bif (a v).testBit j then bit (sel A 16 v) else 0) n
 
@@ -474,7 +474,7 @@ theorem slice_itn (bc : BitCtx U km) (sc : SelCtx A n) (ho : OffPair off offO) (
 
 end Alive
 
-/-! ### 유효 패턴 집합 = 스칼라 정적 유효성 -/
+/-! ### Set of valid patterns = scalar static validity -/
 
 section Valid
 variable {U : Nat} {km : Nat → Nat} {A off offO n j : Nat}
@@ -530,9 +530,9 @@ theorem validP_slice (bc : BitCtx U km) (sc : SelCtx A n) (b w : Nat) (hj : j < 
 
 end Valid
 
-/-! ### 패턴 번호와 돌 하나 더 놓기 -/
+/-! ### Pattern numbers and placing one more stone -/
 
-/-- 패턴 번호의 불변식: 16비트이고, 꼭짓점 0..n-1 만 쓰고, 두 색이 겹치지 않는다. -/
+/-- Invariant of a pattern number: it has 16 bits, uses only the vertices 0..n-1, and the two colours do not overlap. -/
 structure PatOK (n j : Nat) : Prop where
   lt : j < 65536
   rng : ∀ i, j.testBit i = true → i < n ∨ (8 ≤ i ∧ i < 8 + n)
@@ -578,7 +578,7 @@ theorem patOK_child {n j v k : Nat} (h : PatOK n j) (h8 : n ≤ 8) (hv : v < n)
         · exact e2 h2
         · exact h.disj v' hv' h1 h2
 
-/-- 새 번호가 유효한 패턴이면, 비트를 세운 꼭짓점은 원래 비어 있었다. -/
+/-- If the new number is a valid pattern, the vertex whose bit was set was vacant before. -/
 theorem free_of_child {n j v k : Nat} (hk : k = v ∨ k = 8 + v) (hjk : j.testBit k = false)
     (hp' : PatOK n (2 ^ k + j)) (hv : v < n) : j.testBit v = false ∧ j.testBit (8 + v) = false := by
   have hb := testBit_pow_add hjk
@@ -641,7 +641,7 @@ theorem extM_child_other {A n : Nat} {off off' j v0 : Nat} (h8 : n ≤ 8) (hv0 :
   · intro ⟨v, hv, h, hs⟩
     exact ⟨v, hv, by rw [hb v hv]; exact h, hs⟩
 
-/-- 번호에 비트를 세우는 것은 패턴에 돌을 놓는 것 (putM) 이다. -/
+/-- Setting a bit of the number is placing a stone on the pattern (putM). -/
 theorem ext_put {A n : Nat} (sc : SelCtx A n) (blk : Bool) {j v : Nat} (hv : v < n)
     (hjk : j.testBit (offOf blk + v) = false) :
     extM A 0 (2 ^ (offOf blk + v) + j) n = (putM (extM A 0 j n) (extM A 8 j n) blk (sel A 16 v)).1 ∧
@@ -654,7 +654,7 @@ theorem ext_put {A n : Nat} (sc : SelCtx A n) (blk : Bool) {j v : Nat} (hv : v <
     rw [h0] at hjk ⊢
     exact ⟨extM_child_same sc hv hjk, extM_child_other sc.h8 hv (Or.inr ⟨rfl, rfl⟩) hjk⟩
 
-/-! ### 수준별 계산 -/
+/-! ### Level-by-level computation -/
 
 theorem loseAt_zero (U : Nat) (km : Nat → Nat) (V n : Nat) (blk : Bool) (R : Nat) :
     loseAt U km V n 0 blk R = V &&& R := by
@@ -707,7 +707,7 @@ theorem loseAt_sub {U : Nat} {km : Nat → Nat} {V n f : Nat} {blk : Bool} {R j 
     rw [loseAt_succ, Nat.testBit_and, Nat.testBit_and, Bool.and_eq_true, Bool.and_eq_true] at h
     exact h.1.2
 
-/-- 깊이별 패배 집합의 j 번째 비트는 스칼라 미니맥스의 값이다. -/
+/-- Bit j of the losing set of each depth is the value of the scalar minimax. -/
 theorem loseAt_eq {U : Nat} {km : Nat → Nat} (bc : BitCtx U km) {A n : Nat} (sc : SelCtx A n)
     (b w V : Nat)
     (hV : ∀ j, j < 65536 → V.testBit j = validS b w A (extM A 0 j n) (extM A 8 j n)) :
@@ -778,7 +778,7 @@ theorem loseAt_eq {U : Nat} {km : Nat → Nat} (bc : BitCtx U km) {A n : Nat} (s
           rw [bc.km_eq hp'.lt, Nat.testBit_two_pow_add_eq, hjk]
           rfl
 
-/-- 루트에서 비트 병렬 판과 스칼라 판이 같은 값을 낸다. -/
+/-- At the root the bit-parallel version and the scalar version give the same value. -/
 theorem rootP_eq {U : Nat} {km : Nat → Nat} (bc : BitCtx U km) {A n : Nat} (sc : SelCtx A n)
     (b w : Nat) (blk : Bool) : rootP U km b w A n blk = loseS b w A n blk 0 0 := by
   unfold rootP
@@ -792,7 +792,7 @@ theorem rootP_eq {U : Nat} {km : Nat → Nat} (bc : BitCtx U km) {A n : Nat} (sc
     n blk 1 hInv 0 (by decide)
   rw [h, extM_zero, extM_zero]
 
-/-! ### 결론: 비트 병렬 T6 = 스칼라 T6 -/
+/-! ### Conclusion: bit-parallel T6 = scalar T6 -/
 
 theorem t6MoverLoses_eq (b w : Nat) (blk : Bool) : t6MoverLoses b w blk = t6MoverLosesS b w blk := by
   unfold t6MoverLoses t6MoverLosesS

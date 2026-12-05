@@ -1,4 +1,4 @@
-"""Exhaustive check of mirror lemma T5.1 on 4x4 for three fixed-point-free involutions (오라클 진단 계측치).
+"""Exhaustive check of mirror lemma T5.1 on 4x4 for three fixed-point-free involutions (oracle diagnostic measurement).
 For every sigma-antisymmetric VALID position (reachability not required), every legal Black q:
   White sigma(q) legal  <=>  liberties of q's Black group != {sigma q}.
 sigma: rot180 (q never adjacent to sigma q), left-right and up-down reflections (q ~ sigma q on the middle columns/rows).

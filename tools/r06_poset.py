@@ -1,5 +1,5 @@
 """R06 item 1: blocker monotonicity (T8 candidate) — natural comparable pairs on 4x4, partial-order compression of the
-residual (rank <= 7, |A| >= 9), and lowering F_winner to the empty family (오라클 진단 계측치 — 증명 아님).
+residual (rank <= 7, |A| >= 9), and lowering F_winner to the empty family (oracle diagnostic measurement, not a proof).
 
 Order (Black's point of view) inside one key class:  e1 <= e2  iff  F_B(e1) ⊆ F_B(e2) and F_W(e1) ⊇ F_W(e2)
 (up to an automorphism of the key).  T8 candidate: Black wins e1  =>  Black wins e2.

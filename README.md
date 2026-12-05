@@ -1,5 +1,7 @@
 # NoGo on finite graphs
 
+[![verify](https://github.com/Sloperto/nogo-finite-graphs/actions/workflows/verify.yml/badge.svg)](https://github.com/Sloperto/nogo-finite-graphs/actions/workflows/verify.yml)
+
 Companion repository of the paper
 
 > Sang-Seok Lee, *NoGo on finite graphs: active-vacancy reduction, bounded-horizon endgames,
@@ -7,7 +9,7 @@ Companion repository of the paper
 
 It contains the certificates and verifiers of the weak and the strong solution of 4x4 NoGo, the
 Lean 4 formal proofs of both solutions, the solver and diagnostic scripts behind the computational
-observations, and the working sources of the hand-proved theorems.
+observations, and a few auxiliary checks.
 
 ## Contents
 
@@ -15,30 +17,32 @@ observations, and the working sources of the hand-proved theorems.
 |---|---|
 | `certificates/weak4_white_win/` | Weak solution (the second player wins): certificate (935 White decision nodes), verifier `verify_weak4.py`, generator, mutation test |
 | `certificates/strong4_full/` | Strong solution: certificate (70,036 entries, one per symmetry class of open positions), verifier `verify_strong4.c`, generator, mutation test |
-| `lean/` | Lean 4 development: specification (`NoGo4/Spec.lean`, `NoGo4/StrongSpec.lean`, 111 lines), formalised theory `NoGo4/`, weak solution `Weak4/`, strong solution `Strong4/`, build scripts and build reports |
+| `lean/` | Lean 4 package `nogo4`: specification (`NoGo4/Spec.lean`, `NoGo4/StrongSpec.lean`, 111 lines), formalised theory `NoGo4/`, weak solution `Weak4/`, strong solution `Strong4/`, generators and build scripts |
 | `tools/` | Exhaustive 4x4 solver (`oracle4.c`) and the diagnostic scripts behind Section 6 of the paper |
-| `theorems/` | Working sources and self-checks of the hand-proved theorems (labels T1-T8; Appendix B of the paper relates them to the statements of the paper) |
-| `reports/` | Diagnostic reports R01-R06 behind Section 6 of the paper |
-| `paper/` | LaTeX source of the paper (`main.tex`), from tag `v1.0` on |
+| `extras/` | Auxiliary checks: 5x5 labels and census, a weak strategy with 836 nodes, local coverage of the strong certificate, two small examples |
+| `paper/` | LaTeX source of the paper (`main.tex`) |
+| `.github/workflows/verify.yml` | Continuous integration: certificates, hashes, Lean build of the weak solution, audits |
 
-The working documents in `theorems/`, `reports/`, `tools/README.md`, the `README.md` files in
-`certificates/`, the build reports in `lean/` and the comments in the source files are written in
-Korean.  They are kept as they were written during the project, and three things follow from that.
+The two subdirectories of `certificates/`, and `tools/` and `extras/`, each have a `README.md` of
+their own.  The Lean package is described below.
 
-- They refer to material that is not part of this repository: internal ledger files
-  (`PROTOCOL.md`, an internal `README.md` with numbered sections), the directories `docs/`,
-  `references/` and `data/`, build logs in `lean/budget_logs/`, and compiled executables.  In
-  particular, the source of the seven-vacancy rule called Theta_7 and the review note with the
-  boundary example of the paper (Example 3.11) are not included.
-- Some statements in them are superseded by later work.  For example,
-  `certificates/strong4_full/README.md` predates the Lean formalisation and says that it has not
-  been carried out; `tools/README.md` contains a table of an intermediate working state.
-- A few later checks reported in the paper were made with separate scripts that are not in this
-  repository: some of the mirroring counts of Computational Observation 6.3(2) (among them
-  24,708 / 21,080 / 3,628 / 1,200), the strategy with 836 decision nodes, the local check of the
-  strong certificate, and the 5x5 counts and labels of Section 8.
+### Release v1.1 and earlier tags
 
-The paper is self-contained and does not depend on these documents.
+Release v1.1 (tag `v1.1-artifacts`) is in English throughout, and its Lean package contains only
+what the two proofs need.
+
+- Up to tag `v1.0.1` the comments of the sources, the `README.md` files of the subdirectories and
+  the headers of the certificates were in Korean.  They were translated for v1.1.  No statement
+  checked by a verifier or by Lean changed: the data lines of both certificates are byte for byte
+  those of v1.0, and in the Lean sources only comments changed.  The four hashed files did change
+  (comment lines, messages, and one defensive bounds check in `verify_strong4.c`), so their hashes
+  differ from those of v1.0; the hashes of v1.1 are listed below.
+- The working documents of the project, which are in Korean, are not part of v1.1: the working
+  sources of the hand-proved theorems (`theorems/`), the diagnostic reports R01-R06 (`reports/`),
+  and the build reports, benchmarks and development scripts of the Lean package.  They are
+  preserved at the Git tag `v1.0-artifacts`.
+- `paper/main.tex` is the source of version 1.0.1 of the paper.  Its appendices on reproduction and
+  on file hashes describe the repository at tag `v1.0-artifacts`.
 
 ## Verifying the certificates
 
@@ -49,79 +53,127 @@ cd certificates/weak4_white_win
 python verify_weak4.py certificate.txt
 
 cd ../strong4_full
-gcc -O2 -std=c99 -Wall -Wextra -pedantic \
-    -o verify_strong4 verify_strong4.c
+gcc -O2 -std=c99 -Wall -Wextra -pedantic -o verify_strong4 verify_strong4.c
 ./verify_strong4 certificate.txt
 ```
 
 Both programs print statistics and a final line reporting the number of errors (0 errors for the
-files of this repository).  Each run takes about 15 seconds.  The runs reported in the paper used
-Python 3.11 and GCC 13.2.
+files of this repository); the exit status is 0 exactly when there is no error.  Each run takes
+about 15 to 20 seconds.  The runs for this release used Python 3.11 and GCC 13.2.
 
 The verifiers and the mutation tests (`mutation_test.py` in each directory) read neither the
 solver's table of values nor any code in `tools/`.  The generators (`gen_weak4.py`,
-`gen_strong4.py`) and the comparisons with the solver do need the solver's tables.
+`gen_strong4.py`) and the comparisons with the solver do need the solver's tables.  Both generators
+reproduce the certificates byte for byte.
 
-### File hashes (SHA-256)
+### File hashes (SHA-256), release v1.1
 
-These are the files to which the certified claims of the paper refer (Appendix C of the paper).
-They use LF line endings.  `.gitattributes` disables line-ending conversion for the whole
-repository, so that a checkout on any system has exactly these bytes.
+These are the certificates and verifiers of the certified claims of the paper.  They use LF line
+endings.  `.gitattributes` disables line-ending conversion for the whole repository, so that a
+checkout on any system has exactly these bytes.
 
-| File | SHA-256 |
-|---|---|
-| `certificates/weak4_white_win/certificate.txt` | `2a24bdfdcb2eaa0f0c070b9d2f2b9b67de6b4f6b2c3325fc56b20534e01066d1` |
-| `certificates/weak4_white_win/verify_weak4.py` | `c908b09f92cc760509cec063b7932113f270a59880871150b7465913ce461aa0` |
-| `certificates/strong4_full/certificate.txt` | `75157c5f64d664d7420dc07efecf7b9bfd131b4d0d952e767d61327406c44b58` |
-| `certificates/strong4_full/verify_strong4.c` | `5e7d775edf4b27943f210fc041d931a57f44fe008843094df4711bdc0f406cf6` |
+| File | Lines | SHA-256 |
+|---|---:|---|
+| `certificates/weak4_white_win/certificate.txt` | 943 | `45f6229a975e9b477b2727b000e33a91e7340ea1dc7b8a4ae14fe56b0a99e073` |
+| `certificates/weak4_white_win/verify_weak4.py` | 404 | `44413ad780f2297e409f35c41e067de2359019964cf6ccffa50e87bae040ed09` |
+| `certificates/strong4_full/certificate.txt` | 70,040 | `56d8b51259add5b58aa99d026132417ea80b6d011dda89316d973a2f52edf370` |
+| `certificates/strong4_full/verify_strong4.c` | 447 | `17077753444391e2ef837c16547018bf236703246334f3dcf7f1c5827acbc73f` |
+
+The weak certificate has 8 comment lines and 935 data lines, the strong certificate 4 comment lines
+and 70,036 data lines.
 
 ## Building the Lean proofs
 
 The formal proofs need Lean 4.35.0 with Lake 5.0.0 (the file `lean/lean-toolchain` fixes the
-version) and no other package; Mathlib is not used.  The sources in `Weak4/` and `Strong4/` are
-part of the repository.  They are generated, except the hand-written `Strong4/Lemmas.lean`;
-`gen_weak4.py` and `gen_strong4.py` in `lean/` regenerate the generated files from the
-certificates.
+version) and no other package; Mathlib is not used.  The package has three libraries.
 
-The script `run_budget.py` (Python 3 with `psutil`, written for Windows) runs a build with
-`LEAN_NUM_THREADS=1`, records the memory of the whole process tree and stops the build above a
-fixed limit.  The script `build_strong4.sh` builds the strong solution stage by stage under it.
-Both scripts contain the path of the Lean installation on the author's machine
-(`D:\TOOLS\elan`): `run_budget.py` in the constants `ELAN_HOME` and `ELAN_BIN` (lines 30-31),
-which it uses regardless of the environment, and `build_strong4.sh` in its line 5.  Change both
-to the local installation before using the scripts.
+| Library | Content | Files |
+|---|---|---:|
+| `NoGo4` | Specification, formalised theory and soundness theorems (hand-written) | 23 files in `NoGo4/`, 5,079 lines |
+| `Weak4` | Weak solution, theorem `nogo4x4_weak_solution : NoGo4.WeakSolution4x4` | 21 generated files in `Weak4/` |
+| `Strong4` | Strong solution, theorems `nogo4x4_strong_solution`, `nogo4x4_strong_move_label`, `nogo4x4_empty_eval` | 628 generated files in `Strong4/` and the hand-written `Strong4/Lemmas.lean` |
+
+The statements are fixed by the specification: `NoGo4/Spec.lean` (85 lines) for the weak solution
+and `NoGo4/StrongSpec.lean` (26 lines) in addition for the strong solution.  The generated sources
+are part of the repository; `gen_weak4.py` and `gen_strong4.py` in `lean/` regenerate them from the
+certificates with identical output.
+
+**Weak solution.** With Lean on the path (for instance installed by
+[elan](https://github.com/leanprover/elan)):
+
+```
+cd lean
+lake build                      # default targets NoGo4 and Weak4
+python check_axioms.py Weak4 nogo4x4_weak_solution
+python audit_tokens.py
+```
+
+**Strong solution.** `lake build Strong4` builds everything.  The build is long, so the repository
+also provides it in stages, under a script that limits and records the memory:
 
 ```
 cd lean
 python run_budget.py --tag weak -- lake build NoGo4 Weak4
 ./build_strong4.sh s1_data
-./build_strong4.sh s3_entries_r7 s3_entries_r6 s3_entries_r5 \
-    s3_entries_r4 s3_entries_r3 s3_entries_r2 s3_entries_r1 \
-    s3_entries_r0
-./build_strong4.sh s4_leaves_01 s4_leaves_02 s4_leaves_03 \
-    s4_leaves_04 s4_leaves_05 s4_leaves_assembly
+./build_strong4.sh s3_entries_r7 s3_entries_r6 s3_entries_r5 s3_entries_r4 \
+    s3_entries_r3 s3_entries_r2 s3_entries_r1 s3_entries_r0
+./build_strong4.sh s4_leaves_01 s4_leaves_02 s4_leaves_03 s4_leaves_04 \
+    s4_leaves_05 s4_leaves_assembly
 ./build_strong4.sh s5_main
+python check_axioms.py Strong4 nogo4x4_strong_solution nogo4x4_strong_move_label nogo4x4_empty_eval
 ```
 
-The scripts write the output of each build to `lean/budget_logs/`; the `#check` and
-`#print axioms` output quoted in the paper is written by the last stage to
-`lean/budget_logs/s2b_s5_main.stdout.txt`.  An interrupted build is resumed by running the same
-command again.  On the author's machine the weak solution took about 2.3 minutes with a peak
-memory of about 450 MB, and the strong solution about 2 hours 35 minutes with a peak memory of
-about 1.13 GB.  The reports `STAGE0_BUDGET.md` and `STAGE1A_REPORT.md` to `STAGE2B_REPORT.md` in
-`lean/` record the measurements.
+- `run_budget.py` runs a command with `LEAN_NUM_THREADS=1`, records the resident memory of the
+  whole process tree in `lean/budget_logs/`, and stops the build above a fixed limit (11 GB).  It
+  runs on Windows, Linux and macOS: with the Python package `psutil` if it is installed, otherwise
+  through `/proc` on Linux and `ps` on other POSIX systems (on Windows `psutil` is required).
+- `build_strong4.sh` builds the modules listed in `strong4_stages/<stage>.txt` under
+  `run_budget.py`.  An interrupted build is resumed by running the same command again.
+- Both take the Lean installation from the environment variable `ELAN_HOME` (default `~/.elan`);
+  `build_strong4.sh` takes the Python interpreter from `PYTHON` (default `python3`, then
+  `python`).
+- `check_axioms.py` prints Lean's `#check` and `#print axioms` output for the given theorems and
+  fails unless the axioms are among `propext`, `Classical.choice`, `Quot.sound`.
+  `audit_tokens.py` searches the Lean sources for `sorry`, `admit`, `axiom`, `native_decide`,
+  `unsafe`, `implemented_by`, `extern`, `partial`, `trustCompiler` and `ofReduceBool` and fails
+  unless there is no occurrence outside comments.
 
-The budget scripts are not needed for the proofs themselves.  With Lean on the path,
-`lake build NoGo4 Weak4` in `lean/` builds the weak solution, and
-`lake build $(cat strong4_stages/<stage>.txt)` builds the modules of one stage of the strong
-solution.
+Measurements of the build of release v1.1 from a clean state (Lean 4.35.0, Lake 5.0.0, Windows 10,
+`LEAN_NUM_THREADS=1`):
+
+| Build | Time | Peak memory of the process tree |
+|---|---:|---:|
+| `NoGo4` and `Weak4` | 164 s | 446 MB |
+| `Strong4`: `s1_data` | 142 s | 694 MB |
+| `Strong4`: `s2_gate_E7`, `s2_gate_E5`, `s2_gate_L8` (optional early checks) | 45 s | 917 MB |
+| `Strong4`: `s3_entries_r7` to `s3_entries_r0` | 1,021 s | 1,127 MB |
+| `Strong4`: `s4_leaves_01` to `s4_leaves_05`, `s4_leaves_assembly` | 8,394 s | 1,037 MB |
+| `Strong4`: `s5_main` | 5 s | 404 MB |
+| `Strong4`, total | 9,608 s (2 h 40 min) | 1,127 MB |
+
+The compiled libraries (`lean/.lake/build/lib/lean`) take 423 MB.  `check_axioms.py` reports
+`[propext, Classical.choice, Quot.sound]` for `nogo4x4_weak_solution`, `nogo4x4_strong_solution` and
+`nogo4x4_strong_move_label`, and `[propext]` for `nogo4x4_empty_eval`.  The token audit finds no
+occurrence outside comments (one in the raw text: the word "axiom" in a comment).
+
+## Continuous integration
+
+`.github/workflows/verify.yml` runs on every push to `main` and on pull requests.
+
+- `certificates-and-hygiene`: no Hangul in tracked files; the four hashes and line counts above;
+  both verifiers and both mutation tests; `verify_strong4.c` and `tools/oracle4.c` compile without
+  warnings; the solver's result for the empty board.
+- `lean-weak4-and-audit`: `lake build NoGo4 Weak4` with the toolchain of `lean/lean-toolchain`, the
+  axioms of `nogo4x4_weak_solution`, the token audit, and the size of the specification.
+- `lean-strong4` (only when started by hand with the input `build_strong4`): the full build of
+  `Strong4` and the axioms of its theorems.
 
 ## Solver tables are not included
 
 The exhaustive solver writes large tables to a directory `data/` (for instance
 `values_3pow16.bin`, 41 MB).  These tables are not part of the repository.  They are needed only
 by the generators, the comparisons with the solver and the diagnostic scripts, and can be
-regenerated with `tools/oracle4.c`:
+regenerated in less than a minute with `tools/oracle4.c`:
 
 ```
 mkdir data

@@ -1,4 +1,4 @@
-"""180-degree mirror strategy with exceptions, up to an adopted horizon (오라클 진단 계측치 — 증명 아님).
+"""180-degree mirror strategy with exceptions, up to an adopted horizon (oracle diagnostic measurement, not a proof).
 
 White strategy: after Black plays q, White answers the 180-degree point m = 15 - q ("mirror") when that move is
 legal and keeps White winning; otherwise White plays another winning move ("exception").

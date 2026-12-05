@@ -1,12 +1,12 @@
 /-
-NoGo4.D8Canon -- D8 의 여덟 상, 정규형 열쇠, 활성점 수의 D8 불변성.   (Stage 2a)
+NoGo4.D8Canon -- the eight D8 images, the canonical key, D8 invariance of the number of active points.
 
-  img k x          : 마스크 x 의 k 번째 D8 상 (k < 8; d8Match 와 같은 순서)
-  pm k i           : 그 상의 점 사상.  (img k x).testBit i = x.testBit (pm k i)
-  img_img, img_inv : 여덟 상은 합성과 역에 닫혀 있다 (점 사상의 표를 커널이 계산해 확인)
-  key, canonKey    : 국면 (흑 마스크, 백 마스크, 차례) 의 열쇠와 그 D8 최솟값
-  canon_img        : canonKey 는 D8 불변이다
-  small            : 활성점이 8개 이하 (T6 의 조건).  small_img, small_put, small_of_stones
+  img k x          : the k-th D8 image of the mask x (k < 8; same order as d8Match)
+  pm k i           : the point map of that image.  (img k x).testBit i = x.testBit (pm k i)
+  img_img, img_inv : the eight images are closed under composition and inverse (checked by a kernel computation of the table of point maps)
+  key, canonKey    : the key of a position (black mask, white mask, side to move) and its minimum over D8
+  canon_img        : canonKey is D8 invariant
+  small            : at most 8 active points (the condition of T6).  small_img, small_put, small_of_stones
 -/
 import NoGo4.Cert
 namespace NoGo4
@@ -14,9 +14,9 @@ namespace NoGo4
 theorem cases8 {k : Nat} (hk : k < 8) :
     k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7 := by omega
 
-/-! ### 여덟 상 -/
+/-! ### The eight images -/
 
-/-- 마스크 x 의 k 번째 D8 상. -/
+/-- The k-th D8 image of the mask x. -/
 def img (k x : Nat) : Nat :=
   match k with
   | 0 => x
@@ -28,7 +28,7 @@ def img (k x : Nat) : Nat :=
   | 6 => flipH (transp x)
   | _ => rev16 (transp x)
 
-/-- k 번째 상의 점 사상: 상의 점 i 에는 원래 판의 점 pm k i 가 온다. -/
+/-- The point map of the k-th image: the point i of the image gets the point pm k i of the original board. -/
 def pm (k i : Nat) : Nat :=
   match k with
   | 0 => i
@@ -103,13 +103,13 @@ theorem testBit_img {k : Nat} (hk : k < 8) (x : Nat) {i : Nat} (hi : i < 16) :
   · show (flipH (flipV (transp x))).testBit i = x.testBit (tpN (fvN (fhN i)))
     rw [testBit_flipH _ _ hi, testBit_flipV _ _ (fhN_lt hi), testBit_transp _ _ (fvN_lt (fhN_lt hi))]
 
-/-! ### 합성과 역에 닫혀 있다 -/
+/-! ### Closed under composition and inverse -/
 
-/-- 점 사상의 합성표: 여덟 사상 가운데 둘의 합성은 다시 여덟 사상 가운데 하나다. -/
+/-- Composition table of the point maps: the composition of two of the eight maps is again one of the eight. -/
 theorem pm_closure : ∀ k, k < 8 → ∀ j, j < 8 → ∃ m, m < 8 ∧ ∀ i, i < 16 → pm k (pm j i) = pm m i := by
   decide +kernel
 
-/-- 점 사상의 역: 여덟 사상마다 역이 여덟 사상 가운데 있다. -/
+/-- Inverses of the point maps: each of the eight maps has its inverse among the eight. -/
 theorem pm_inverse : ∀ k, k < 8 → ∃ m, m < 8 ∧ ∀ i, i < 16 → pm k (pm m i) = i := by
   decide +kernel
 
@@ -125,7 +125,7 @@ theorem img_inv {k : Nat} (hk : k < 8) :
   refine ⟨m, hm, fun x hx => eq_of_testBit16 (img_lt hm (img_lt hk hx)) hx (fun i hi => ?_)⟩
   rw [testBit_img hm _ hi, testBit_img hk _ (pm_lt hm hi), h i hi]
 
-/-! ### 판 수준 -/
+/-! ### Board level -/
 
 theorem toBoard_img {k : Nat} (hk : k < 8) :
     ∃ σ τ : Pt → Pt, GridAuto σ τ ∧ (∀ p : Pt, (σ p).val = pm k p.val) ∧
@@ -170,13 +170,13 @@ theorem loses_img {b w k : Nat} (hk : k < 8) (c : Color) :
   obtain ⟨σ, τ, hσ, _, he⟩ := toBoard_img hk
   rw [he]; exact loses_pull_iff hσ
 
-/-! ### 열쇠 -/
+/-! ### Keys -/
 
-/-- 국면 (흑 마스크 b, 백 마스크 w, blk = 흑 차례) 의 열쇠. -/
+/-- The key of the position (black mask b, white mask w, blk = Black to move). -/
 def key (b w : Nat) (blk : Bool) : Nat :=
   Nat.add (Nat.add b (Nat.mul 65536 w)) (bif blk then 4294967296 else 0)
 
-/-- 열쇠에서 흑 마스크, 백 마스크, 차례를 되찾는다. -/
+/-- Recovers the black mask, the white mask and the side to move from a key. -/
 def kb (k : Nat) : Nat := Nat.mod k 65536
 def kw (k : Nat) : Nat := Nat.mod (Nat.div k 65536) 65536
 def kblk (k : Nat) : Bool := Nat.ble 4294967296 k
@@ -198,7 +198,7 @@ theorem kblk_key {b w : Nat} (blk : Bool) (hb : b < 65536) (hw : w < 65536) : kb
   rw [ble_eq_decide, key_eq]
   cases blk <;> simp <;> omega
 
-/-- 둘 가운데 작은 쪽. -/
+/-- The smaller of the two. -/
 def min2 (a b : Nat) : Nat := bif Nat.ble a b then a else b
 
 theorem min2_eq (a b : Nat) : min2 a b = min a b := by
@@ -206,7 +206,7 @@ theorem min2_eq (a b : Nat) : min2 a b = min a b := by
   rw [ble_eq_decide]
   by_cases h : a ≤ b <;> simp [h, Nat.min_def]
 
-/-- 정규형 열쇠: 여덟 상의 열쇠 가운데 가장 작은 것. -/
+/-- Canonical key: the smallest of the keys of the eight images. -/
 def canonKey (b w : Nat) (blk : Bool) : Nat :=
   min2 (min2 (min2 (key b w blk) (key (flipV b) (flipV w) blk))
              (min2 (key (flipH b) (flipH w) blk) (key (rev16 b) (rev16 w) blk)))
@@ -247,7 +247,7 @@ theorem canon_mem (b w : Nat) (blk : Bool) :
   · exact ⟨6, by decide, e⟩
   · exact ⟨7, by decide, e⟩
 
-/-- 정규형 열쇠는 D8 불변이다. -/
+/-- The canonical key is D8 invariant. -/
 theorem canon_img {b w : Nat} (hb : b < 65536) (hw : w < 65536) (blk : Bool) {k : Nat} (hk : k < 8) :
     canonKey (img k b) (img k w) blk = canonKey b w blk := by
   apply Nat.le_antisymm
@@ -265,12 +265,12 @@ theorem canon_img {b w : Nat} (hb : b < 65536) (hw : w < 65536) (blk : Bool) {k 
     rw [ej, hcomp b hb, hcomp w hw]
     exact canon_le _ _ blk hn
 
-/-! ### 활성점 수 -/
+/-! ### Number of active points -/
 
-/-- 활성점 (어느 한쪽이라도 둘 수 있는 점) 이 8개 이하다: T6 가 적용되는 조건. -/
+/-- There are at most 8 active points (points where at least one side can move): the condition under which T6 applies. -/
 def small (b w : Nat) : Bool := Nat.ble (cnt (activeMask b w) 16) 8
 
-/-- 돌의 수. -/
+/-- The number of stones. -/
 def stones (b w : Nat) : Nat := cnt (b .|. w) 16
 
 theorem legalAt_img {b w : Nat} (h : OkM b w) {k : Nat} (hk : k < 8) (blk : Bool) {i : Nat} (hi : i < 16) :
@@ -297,7 +297,7 @@ theorem activeMask_img {b w : Nat} (h : OkM b w) {k : Nat} (hk : k < 8) :
 theorem cond_succ (c : Bool) (n : Nat) : (bif c then Nat.succ n else n) = n + c.toNat := by
   cases c <;> rfl
 
-/-- 원소 수는 D8 불변이다. -/
+/-- The number of elements is D8 invariant. -/
 theorem cnt_img {k : Nat} (hk : k < 8) (x : Nat) : cnt (img k x) 16 = cnt x 16 := by
   have h : ∀ i, i < 16 → (img k x).testBit i = x.testBit (pm k i) := fun i hi => testBit_img hk x hi
   simp only [cnt, tb_eq, cond_succ, h 0 (by decide), h 1 (by decide), h 2 (by decide), h 3 (by decide),
@@ -311,7 +311,7 @@ theorem small_img {b w : Nat} (h : OkM b w) {k : Nat} (hk : k < 8) :
   unfold small
   rw [activeMask_img h hk, cnt_img hk]
 
-/-- 돌을 하나 더 놓아도 활성점은 늘지 않는다. -/
+/-- Placing one more stone does not increase the active points. -/
 theorem small_put {b w : Nat} (h : OkM b w) (blk : Bool) {q : Nat} (hq : q < 16)
     (he : (b ||| w).testBit q = false) (hs : small b w = true) :
     small (putM b w blk q).1 (putM b w blk q).2 = true := by
@@ -346,7 +346,7 @@ theorem cnt_emp {b w : Nat} (h : OkM b w) : ∀ k, k ≤ 16 → cnt (emp b w) k 
     have hk16 : k < 16 := by omega
     cases hb : b.testBit k <;> cases hw : w.testBit k <;> simp [hk16] <;> omega
 
-/-- 돌이 8개 이상이면 활성점은 8개 이하다. -/
+/-- With 8 or more stones there are at most 8 active points. -/
 theorem small_of_stones {b w : Nat} (h : OkM b w) (hs : 8 ≤ stones b w) : small b w = true := by
   have h1 := cnt_mono (active_sub_emp h) 16
   have h2 := cnt_emp h 16 (Nat.le_refl _)
@@ -367,7 +367,7 @@ theorem stones_put {b w : Nat} (blk : Bool) {q : Nat} (hq : q < 16) (he : (b |||
   rw [e, cnt_or_bit he 16]
   simp [hq]
 
-/-! ### T6 와 small -/
+/-! ### T6 and small -/
 
 theorem small_of_t6Wins {b w : Nat} {blk : Bool} (h : t6MoverWins b w blk = true) : small b w = true := by
   unfold t6MoverWins at h
@@ -383,7 +383,7 @@ theorem small_of_t6Loses {b w : Nat} {blk : Bool} (h : t6MoverLoses b w blk = tr
   | true => rfl
   | false => rw [hs] at h; cases h
 
-/-- 활성점이 8개 이하면 T6 의 두 판정 가운데 하나가 참이다. -/
+/-- With at most 8 active points one of the two T6 tests is true. -/
 theorem t6_total {b w : Nat} {blk : Bool} (hs : small b w = true) (h : t6MoverLoses b w blk = false) :
     t6MoverWins b w blk = true := by
   unfold small at hs

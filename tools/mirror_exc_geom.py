@@ -1,4 +1,4 @@
-"""Geometry of the mirror-strategy exceptions found by mirror_depth.run_framed (오라클 진단 계측치)."""
+"""Geometry of the mirror-strategy exceptions found by mirror_depth.run_framed (oracle diagnostic measurement)."""
 import sys
 from collections import Counter
 sys.path.insert(0, __file__.replace("\\", "/").rsplit("/", 1)[0])

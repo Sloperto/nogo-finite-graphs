@@ -1,35 +1,35 @@
 /-
-NoGo4.T52 -- T5.2 (1인 도달) 평가기: sigma = 180도 회전 (점 p -> 15 - p).   (Stage 1a)
+NoGo4.T52 -- evaluator for T5.2 (one-player search): sigma = rotation by 180 degrees (point p -> 15 - p).
 
-sigma-반대칭 판 (w = rev16 b, 흑 차례) 에서 백이 흉내로 이기는지를 판정한다.
-상태는 흑 마스크 b 하나로 정해진다 (백 = rev16 b).  상태 집합은 b 를 번호로 하는 2^16 비트 Nat 이고,
-돌 수로 층이 나뉘므로 층별로 전개한다.  상태마다 흑의 모든 합법수 q 에 대해
-  * 흉내 단수 (놓은 돌의 군의 활로가 정확히 sigma q 하나) 가 아니고,
-  * 백의 흉내 응수 sigma q 가 합법임을
-직접 확인한다.  건전성은 NoGo4.T52Sound 에서 증명한다.
+On a sigma-antisymmetric board (w = rev16 b, Black to move) it decides whether White wins by mirroring.
+A state is determined by the black mask b alone (White = rev16 b).  A set of states is a Nat of 2^16 bits indexed by b;
+the states are layered by the number of stones, so the expansion goes layer by layer.  For every state and every legal Black move q it checks directly that
+  * the move is not a mirror atari (the group of the placed stone has exactly the one liberty sigma q), and
+  * White's mirror reply sigma q is legal.
+Soundness is proved in NoGo4.T52Sound.
 -/
 import NoGo4.Basic
 namespace NoGo4
 
-/-- 실패 표지: 상태 집합 (2^16 비트 미만) 보다 큰 값.
-    정교화기가 2^65536 을 펼치려 들지 않도록 irreducible 로 둔다 (커널은 그대로 계산한다). -/
+/-- Failure marker: a value larger than any set of states (fewer than 2^16 bits).
+    It is irreducible so that the elaborator does not try to unfold 2^65536 (the kernel computes it as usual). -/
 @[irreducible] def FAIL : Nat := Nat.pow 2 65536
 
-/-- x 의 최상위 비트 번호 (x < 2^(2^k) 일 때 hiBit x k 0).  이진 탐색 k 단계.
-    Nat.log2 는 Lean 4.35 커널에서 가속되지 않는다. -/
+/-- The number of the highest bit of x (hiBit x k 0 when x < 2^(2^k)).  Binary search in k steps.
+    Nat.log2 is not accelerated in the kernel of Lean 4.35. -/
 def hiBit (x : Nat) : Nat → Nat → Nat
   | 0, acc => acc
   | j+1, acc =>
     bif nz (x .>>. Nat.add acc (Nat.pow 2 j)) then hiBit x j (Nat.add acc (Nat.pow 2 j)) else hiBit x j acc
 
-/-- 흉내 단수: 흑이 q 에 둔 뒤 그 돌의 군의 활로가 정확히 sigma q = 15 - q 하나다. -/
+/-- Mirror atari: after Black plays q, the group of that stone has exactly the one liberty sigma q = 15 - q. -/
 def isMA (b q : Nat) : Bool :=
   Nat.beq (nbr (grow 16 (b .|. bit q) (bit q)) .&. (0xFFFF .^. ((b .|. bit q) .|. rev16 b))) (bit (Nat.sub 15 q))
 
-/-- 상태 b 의 전개: 점 0..k-1 의 흑 합법수를 본다.  결과는 자식 상태의 집합이거나 fl 이상.
-    실패 표지 fl 은 매개변수다: 건전성 보조정리를 임의의 fl 에 대해 증명해서, 증명항에
-    닫힌 큰 수 (FAIL) 가 나타나지 않게 한다.  (커널은 자유변수가 섞인 정의 동치 검사에서
-    Nat.pow 2 65536 을 GMP 로 계산하지 않고 구조적으로 펼친다.) -/
+/-- Expansion of the state b: looks at the legal Black moves among the points 0..k-1.  The result is the set of child states, or a value >= fl.
+    The failure marker fl is a parameter: the soundness lemmas are proved for arbitrary fl, so that no closed
+    large number (FAIL) occurs in the proof terms.  (In a definitional-equality check that involves free variables the kernel
+    does not compute Nat.pow 2 65536 with GMP but unfolds it structurally.) -/
 def expandState (fl b : Nat) : Nat → Nat
   | 0 => 0
   | q+1 =>
@@ -41,21 +41,21 @@ def expandState (fl b : Nat) : Nat → Nat
         else fl
       else expandState fl b q
 
-/-- 한 층 F 의 모든 상태를 전개한 결과 (다음 층, 또는 fl 이상).  연료가 모자라면 fl. -/
+/-- The result of expanding all states of one layer F (the next layer, or a value >= fl).  fl if the fuel runs out. -/
 def expandAll (fl : Nat) : Nat → Nat → Nat
   | 0, F => bif Nat.beq F 0 then 0 else fl
   | f+1, F =>
     bif Nat.beq F 0 then 0 else
       expandState fl (hiBit F 16 0) 16 .|. expandAll fl f (F .^. bit (hiBit F 16 0))
 
-/-- 층별 전개.  n 은 한 층을 전개하는 연료다. -/
+/-- Layer-by-layer expansion.  n is the fuel for expanding one layer. -/
 def mirrorLevels (fl n : Nat) : Nat → Nat → Bool
   | 0, F => Nat.beq F 0
   | f+1, F =>
     bif Nat.beq F 0 then true else
       bif Nat.ble fl (expandAll fl n F) then false else mirrorLevels fl n f (expandAll fl n F)
 
-/-- T5.2 (rot180): (b, w) 가 유효한 판이고, w = rev16 b 이고, 흉내 도달 집합 전체에서 흉내가 통한다. -/
+/-- T5.2 (rot180): (b, w) is a valid board, w = rev16 b, and mirroring works on the whole mirror reachable set. -/
 def t52MirrorWins (b w : Nat) : Bool :=
   bif okBoard b w then
     bif Nat.beq (rev16 b) w then mirrorLevels FAIL 2048 9 (bit b) else false

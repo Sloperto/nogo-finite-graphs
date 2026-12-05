@@ -1,11 +1,11 @@
-# NoGo 4x4 약해결 인증 증명서 — 빈 판은 백(나중 쪽) 필승
-# 줄 하나 = 백 결정 노드 하나:   이름 rank 판 -> 백의 수 | 그 뒤
-#   판: 4행(위)/3행/2행/1행(아래), 각 행은 a열..d열.  B 흑, W 백, . 빈점.  좌표 a1 = a열 1행.  판은 D8 대표형.
-#   "| T6"          : 백의 수 직후의 판이 T6 단말 (|A| <= 8, 흑 차례 패)
-#   "| T5.2:<σ>"    : 백의 수 직후의 판이 T5.2 단말 (σ-반대칭, 흉내 도달 집합에 흉내 단수 없음)
-#   "| a1>N0007 …"  : 백의 수 뒤 흑의 모든 합법 응수와 그 대상 (다음 백 결정 노드, 또는 T6 = 응수 뒤 판이 |A| <= 8 이고 백 차례 승)
-# 루트: 빈 판에서 흑의 모든 합법 첫수는 rank 1 노드로 간다.
-# 검증: python verify_weak4.py certificate.txt
+# Certificate for the weak solution of 4x4 NoGo: on the empty board the second player (White) wins
+# One line = one White decision node:   name rank board -> White's move | continuation
+#   board: row 4 (top)/row 3/row 2/row 1 (bottom), each row from column a to d.  B Black, W White, . vacancy.  a1 = column a, row 1.  Boards are D8 representatives.
+#   "| T6"           : the position right after White's move is a T6 terminal (|A| <= 8, Black to move loses)
+#   "| T5.2:<sigma>" : the position right after White's move is a T5.2 terminal (sigma-antisymmetric, no mirror atari in the mirror reachable set)
+#   "| a1>N0007 ..." : all legal Black replies after White's move with their targets (the next White decision node, or T6 = after the reply |A| <= 8 and White to move wins)
+# Root: on the empty board every legal first move of Black leads to a rank-1 node.
+# Verify: python verify_weak4.py certificate.txt
 N0001 r1 ..../..../..../B... -> d4 | b1>N0032 c1>N0029 d1>N0026 a2>N0032 b2>N0033 c2>N0030 d2>N0027 a3>N0029 b3>N0030 c3>N0031 d3>N0028 a4>N0026 b4>N0027 c4>N0028
 N0002 r1 ..../..../..../.B.. -> c4 | a1>N0014 c1>N0008 d1>N0004 a2>N0013 b2>N0017 c2>N0009 d2>N0005 a3>N0012 b3>N0016 c3>N0010 d3>N0006 a4>N0011 b4>N0015 d4>N0007
 N0003 r1 ..../..../.B../.... -> c3 | a1>N0025 b1>N0024 c1>N0022 d1>N0018 a2>N0024 c2>N0023 d2>N0019 a3>N0022 b3>N0023 d3>N0020 a4>N0018 b4>N0019 c4>N0020 d4>N0021

@@ -1,4 +1,4 @@
-/* t6check.c — T6 (NoGo8+) closed-form chain vs ground truth (오라클 진단 계측치 — 증명 아님).
+/* t6check.c — T6 (NoGo8+) closed-form chain vs ground truth (oracle diagnostic measurement, not a proof).
  *
  * The T6 evaluator below is a BOTTOM-UP set-operation chain that reads ONLY the signature Sigma8+
  *   (support graphs S_B, S_W; false records of size <= 4 as blockers; T_B, T_W; root mover)

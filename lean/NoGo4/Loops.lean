@@ -1,17 +1,17 @@
 /-
-NoGo4.Loops -- T6 건전성 증명에 쓰는 공용 보조정리.   (Stage 1a)
+NoGo4.Loops -- shared lemmas for the soundness proof of T6.
 
-  * 원시 Nat 연산을 표기 꼴로 바꾸는 다시쓰기 규칙 (rfl 꼴이 아니어서 simp 가 증명항을 만든다)
-  * orUpto / andUpto / allUpto 의 뜻
-  * itn (r 번 반복) 의 불변식과 고정점
-  * cnt, sel (활성점 번호 붙이기)
-  * 번호의 비트 하나를 세우는 산술 (2^k + j)
+  * rewrite rules turning primitive Nat operations into notation (not of rfl form, so simp builds proof terms)
+  * the meaning of orUpto / andUpto / allUpto
+  * invariants and fixed points of itn (r-fold iteration)
+  * cnt, sel (numbering of the active points)
+  * arithmetic for setting one bit of a number (2^k + j)
 -/
 import NoGo4.T6
 import NoGo4.Graph
 namespace NoGo4
 
-/-! ### 다시쓰기 규칙 -/
+/-! ### Rewrite rules -/
 
 theorem rw_and (a b : Nat) : Nat.land a b = a &&& b := Eq.trans rfl rfl
 theorem rw_or (a b : Nat) : Nat.lor a b = a ||| b := Eq.trans rfl rfl
@@ -53,7 +53,7 @@ theorem nz_and_iff {x y : Nat} : nz (x &&& y) = true ↔ ∃ s, x.testBit s = tr
   · intro ⟨s, hs⟩
     exact ⟨s, by rw [Nat.testBit_and, Bool.and_eq_true]; exact hs⟩
 
-/-- 16비트 안의 여집합. -/
+/-- The complement within 16 bits. -/
 theorem compl16_iff {A s : Nat} (hA : A < 65536) :
     (65535 ^^^ A).testBit s = true ↔ s < 16 ∧ A.testBit s = false := by
   rw [Nat.testBit_xor, testBit_ffff]
@@ -192,7 +192,7 @@ theorem itn_fix_aux (F : Nat → Nat) (C : Nat) (hC : C < 65536) (hinfl : ∀ x,
     · have hlt := cnt_lt_of_ne (hinfl x) ((hbd x hx).lt hC) (Ne.symm hfx)
       exact itn_fix_aux F C hC hinfl hbd r (F x) (hbd x hx) (by omega)
 
-/-- C 안에서 커지기만 하는 F 는, C 의 원소가 8개 이하이면 7번 안에 고정점에 닿는다. -/
+/-- An F that only grows inside C reaches a fixed point within 7 rounds if C has at most 8 elements. -/
 theorem itn_fix7 (F : Nat → Nat) (C : Nat) (hC : C < 65536) (hinfl : ∀ x, Sub x (F x))
     (hbd : ∀ x, Sub x C → Sub (F x) C) (h0 : F 0 = 0) (hcnt : cnt C 16 ≤ 8)
     {x : Nat} (hx : Sub x C) : F (itn F 7 x) = itn F 7 x := by
@@ -226,7 +226,7 @@ theorem sel_zero (A i : Nat) : sel A 0 i = 0 := rfl
 theorem sel_succ (A k i : Nat) :
     sel A (k+1) i = bif tb A k then (bif Nat.beq i (cnt A k) then k else sel A k i) else sel A k i := rfl
 
-/-- i 번째 활성점은 활성점이고, 그 앞의 활성점은 정확히 i 개다. -/
+/-- The i-th active point is an active point, and exactly i active points precede it. -/
 theorem sel_spec (A : Nat) :
     ∀ k i, i < cnt A k → sel A k i < k ∧ A.testBit (sel A k i) = true ∧ cnt A (sel A k i) = i
   | 0, i, h => by rw [cnt_zero] at h; omega
@@ -251,7 +251,7 @@ theorem sel_spec (A : Nat) :
         obtain ⟨h1, h2, h3⟩ := sel_spec A k i (by omega)
         exact ⟨by omega, h2, h3⟩
 
-/-- 활성점 p 는 (그 앞의 활성점 수) 번째 활성점이다. -/
+/-- The active point p is the active point with index (number of active points before it). -/
 theorem sel_of_mem (A : Nat) :
     ∀ k p, p < k → A.testBit p = true → cnt A p < cnt A k ∧ sel A k (cnt A p) = p
   | 0, p, h, _ => by omega
@@ -275,7 +275,7 @@ theorem sel_of_mem (A : Nat) :
         simp only [cond_f]
         exact ⟨by omega, h2⟩
 
-/-! ### 번호의 비트 하나 세우기 -/
+/-! ### Setting one bit of a number -/
 
 theorem testBit_pow_add_hi {j k i : Nat} (h : j.testBit k = false) (hi : k < i) :
     (2 ^ k + j).testBit i = j.testBit i := by
@@ -293,7 +293,7 @@ theorem testBit_pow_add_hi {j k i : Nat} (h : j.testBit k = false) (hi : k < i) 
     omega
   rw [hq]
 
-/-- 번호 j 의 k 번째 비트가 0 이면, 2^k + j 는 j 에 그 비트를 세운 번호다. -/
+/-- If bit k of the number j is 0, then 2^k + j is j with that bit set. -/
 theorem testBit_pow_add {j k : Nat} (h : j.testBit k = false) (i : Nat) :
     (2 ^ k + j).testBit i = (decide (i = k) || j.testBit i) := by
   rcases Nat.lt_trichotomy i k with hlt | heq | hgt

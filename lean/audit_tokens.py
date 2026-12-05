@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""audit_tokens.py -- token audit of the Lean sources.
+
+Searches every .lean file below this directory (build output in .lake/ excluded) for the tokens
+
+    sorry  admit  axiom  native_decide  unsafe  implemented_by  extern  partial  trustCompiler  ofReduceBool
+
+as whole words.  A proof that uses none of them outside comments has no gap, no added axiom, no
+compiled code trusted by the kernel and no non-terminating definition.  The script prints, per
+token, the number of occurrences in the raw text and the number outside comments, and exits with
+status 1 unless the number outside comments is 0 for every token.
+
+This is a textual complement to `#print axioms`, which is what the Lean kernel itself reports.
+
+Usage: python audit_tokens.py [-v]        (-v lists every raw occurrence)
+"""
+import os, re, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TOKENS = ["sorry", "admit", "axiom", "native_decide", "unsafe", "implemented_by", "extern", "partial",
+          "trustCompiler", "ofReduceBool"]
+# A token counts as a whole word if it is not continued by a letter, a digit, an underscore or a prime.
+WORD = {t: re.compile(r"(?<![A-Za-z0-9_'])" + re.escape(t) + r"(?![A-Za-z0-9_'])") for t in TOKENS}
+
+
+def strip_comments(s):
+    """Replace Lean comments by blanks: line comments `-- ...` and nested block comments `/- ... -/`
+    (doc comments included).  String literals are kept, and comment markers inside them are ignored."""
+    out, i, n, depth = [], 0, len(s), 0
+    while i < n:
+        if s.startswith("/-", i):
+            depth += 1; i += 2
+        elif depth and s.startswith("-/", i):
+            depth -= 1; i += 2
+        elif depth:
+            if s[i] == "\n": out.append("\n")
+            i += 1
+        elif s.startswith("--", i):
+            j = s.find("\n", i); i = n if j < 0 else j
+        elif s[i] == '"':
+            j = i + 1
+            while j < n and s[j] != '"':
+                j += 2 if s[j] == "\\" else 1
+            out.append(s[i:j + 1]); i = j + 1
+        else:
+            out.append(s[i]); i += 1
+    return "".join(out)
+
+
+def main():
+    verbose = "-v" in sys.argv[1:]
+    files = []
+    for dp, dn, fn in os.walk(HERE):
+        dn[:] = sorted(d for d in dn if d != ".lake")
+        files += [os.path.join(dp, f) for f in sorted(fn) if f.endswith(".lean")]
+    raw = dict.fromkeys(TOKENS, 0)
+    code = dict.fromkeys(TOKENS, 0)
+    lines = 0
+    for p in files:
+        with open(p, encoding="utf-8", newline="") as f:
+            s = f.read()
+        lines += s.count("\n")
+        c = strip_comments(s)
+        rel = os.path.relpath(p, HERE).replace(os.sep, "/")
+        for t in TOKENS:
+            raw[t] += len(WORD[t].findall(s))
+            hits = [m.start() for m in WORD[t].finditer(c)]
+            code[t] += len(hits)
+            for h in hits:
+                print("OUTSIDE COMMENTS: %s:%d: %s" % (rel, c.count("\n", 0, h) + 1, t))
+            if verbose:
+                for m in WORD[t].finditer(s):
+                    ln = s.count("\n", 0, m.start()) + 1
+                    print("raw: %s:%d: %s" % (rel, ln, s.split("\n")[ln - 1].strip()[:140]))
+    print("lean files: %d   lines: %d" % (len(files), lines))
+    print("%-16s %6s %18s" % ("token", "raw", "outside comments"))
+    for t in TOKENS:
+        print("%-16s %6d %18d" % (t, raw[t], code[t]))
+    total = sum(code.values())
+    print("total            %6d %18d" % (sum(raw.values()), total))
+    print("result:", "PASS (0 occurrences outside comments)" if total == 0 else "FAIL")
+    return 0 if total == 0 else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
