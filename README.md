@@ -106,7 +106,8 @@ certificates with identical output.
 ```
 cd lean
 lake build                      # default targets NoGo4 and Weak4
-lake env leanchecker --fresh Weak4   # independent kernel replay from scratch
+lake env leanchecker --fresh Weak4   # fresh replay by the same kernel from scratch
+python check_nanoda.py          # independent external Rust kernel check (nanoda_bin)
 python check_axioms.py Weak4 nogo4x4_weak_solution
 lake build NoGo4.StrongSound
 python check_axioms.py NoGo4.StrongSound NoGo4.wins_not_loses NoGo4.value_iff
@@ -144,8 +145,13 @@ python check_axioms.py Strong4 nogo4x4_strong_solution nogo4x4_strong_move_label
   `native_decide`, `unsafe`, `implemented_by`, `extern`, `partial`, `trustCompiler`, `ofReduceBool`,
   `skipKernelTC` and `noncomputable` and fails unless there is no occurrence outside comments.
 - `lake env leanchecker --fresh MODULE` replays the whole environment of `MODULE` (Lean core
-  included) in the kernel from scratch, independently of the build.  Without `--fresh` it replays
-  only the declarations of the named module itself, which for the library roots is almost nothing.
+  included) in the same C++ kernel from scratch, without trusting the compiled `.olean` files.
+  Without `--fresh` it replays only the declarations of the named module itself, which for the
+  library roots is almost nothing.
+- `check_nanoda.py` exports `nogo4x4_weak_solution` with `leanexport` and verifies the resulting
+  proof term (9,817 declarations) with the independent external Rust typechecker `nanoda_bin`
+  bundled in the Lean 4.35.0 toolchain, permitting only `propext`, `Classical.choice` and
+  `Quot.sound`.
 - `NoGo4.wins_not_loses` (no position is both won and lost for the player to move) and
   `NoGo4.value_iff` in `NoGo4/StrongSound.lean` justify reading `StrongValueCorrect` as "the value
   function is correct"; `#print axioms` reports that they depend on no axiom.
@@ -177,7 +183,8 @@ occurrence outside comments (one in the raw text: the word "axiom" in a comment)
   both verifiers and both mutation tests; `verify_strong4.c` and `tools/oracle4.c` compile without
   warnings; the solver's result for the empty board.
 - `lean-weak4-and-audit`: `lake build NoGo4 Weak4 NoGo4.StrongSound` with the toolchain of
-  `lean/lean-toolchain`, the fresh kernel replay `lake env leanchecker --fresh Weak4`, the
+  `lean/lean-toolchain`, the fresh C++ kernel replay `lake env leanchecker --fresh Weak4`, the
+  independent external Rust kernel check `python3 check_nanoda.py` (`nanoda_bin`), the
   axioms of `nogo4x4_weak_solution` and of `NoGo4.wins_not_loses` and `NoGo4.value_iff`, the token
   audit (12 tokens), and the size of the specification.
 - `lean-strong4` (only when started by hand, `workflow_dispatch` with the input `build_strong4`):

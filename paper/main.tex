@@ -2873,7 +2873,11 @@ theorem nogo4x4_weak_solution : NoGo4.WeakSolution4x4
 \end{verbatim}
 and \texttt{\#print axioms} reports \texttt{[propext, Classical.choice, Quot.sound]}.  A build of
 \file{NoGo4/} and \file{Weak4/} from scratch takes $164.3$ seconds (about $2.7$ minutes), with a
-peak memory of $446.4$\,MB for the whole process tree.
+peak memory of $446.4$\,MB for the whole process tree.  The exported proof term of
+\texttt{nogo4x4\_weak\_solution} ($9{,}817$ declarations) is also accepted with no error by the
+independent external Rust typechecker \texttt{nanoda\_bin}~0.4.19 (bundled in the Lean~4.35.0
+toolchain, via \file{lean/check\_nanoda.py}), permitting only \texttt{propext},
+\texttt{Classical.choice} and \texttt{Quot.sound}.
 \end{certclaim}
 
 \begin{certclaim}[Strong solution in Lean]\label{cc:lean-strong}
@@ -2955,7 +2959,9 @@ mitigated by a fresh replay of the whole environment by the same kernel
 (\texttt{lake env leanchecker -{}-fresh}), run in the continuous integration on \file{Weak4} on every
 push and on \file{Strong4} under \texttt{workflow\_dispatch} (run~\texttt{47501247582}, passed in
 $1$ hour $58$ minutes; locally the fresh replays of \file{Weak4} and \file{Strong4} take about
-$4$ minutes and $2$ hours $37$ minutes); and the three standard axioms \texttt{propext},
+$4$ minutes and $2$ hours $37$ minutes), and for \file{Weak4} additionally by an independent
+external Rust typechecker (\texttt{nanoda\_bin}~0.4.19, via \file{check\_nanoda.py} in \file{lean/},
+run on every push in continuous integration); and the three standard axioms \texttt{propext},
 \texttt{Classical.choice} and \texttt{Quot.sound};
 \item when one relies on the continuous integration instead of reading the output of
 \texttt{\#print axioms} directly, the script \file{lean/check\_axioms.py} that checks this output;
@@ -3073,16 +3079,17 @@ Its contents fall into two layers.
 \item The certificates, the verifiers and the Lean sources (all \file{.lean} files) are byte for
 byte those of tag~\texttt{v1.1-artifacts} (commit~\texttt{0ad711e397a1}), to which the hashes of
 Appendix~\ref{app:hashes} refer.
-\item The source of this paper, the twelve-token audit script \file{lean/audit\_tokens.py} and the
-workflow of the continuous integration with the fresh kernel replays,
-\file{.github/workflows/verify.yml}, are on the branch \texttt{main}, in the commit of this release.
+\item The source of this paper, the scripts \file{audit\_tokens.py} and \file{check\_nanoda.py} in
+\file{lean/}, and the workflow \file{.github/workflows/verify.yml} are on the branch \texttt{main},
+in the commit of this release.
 \end{itemize}
 The run of the \file{Strong4} job cited in Certified Claim~\ref{cc:lean-strong} is
 \begin{center}
 \small\url{https://github.com/Sloperto/nogo-finite-graphs/actions/runs/47501247582}
 \end{center}
 It used commit~\texttt{eeb08ea9601b} of \texttt{main}, which has the same certificates, verifiers,
-Lean sources and workflow.  The certificates and verifiers are in the directory
+Lean sources and \file{lean-strong4} job steps (predating the addition of \file{check\_nanoda.py} to
+the weak-solution job).  The certificates and verifiers are in the directory
 \file{certificates/}.  The verifiers need nothing but a Python~3 interpreter and a C99 compiler.
 \begin{verbatim}
 cd certificates/weak4_white_win
@@ -3123,6 +3130,7 @@ from the environment variable \texttt{ELAN\_HOME} (defaulting to \file{\textasci
 cd lean
 lake build
 lake env leanchecker --fresh Weak4
+python check_nanoda.py
 python check_axioms.py Weak4 nogo4x4_weak_solution
 python audit_tokens.py
 
@@ -3149,8 +3157,9 @@ The command \texttt{lake env leanchecker -{}-fresh} is a fresh replay of the who
 the named module by the same kernel: it re-checks every declaration from scratch instead of
 trusting the compiled \file{.olean} files.  The continuous integration workflow
 \file{.github/workflows/verify.yml} re-runs the hash checks, both verifiers, both mutation tests,
-\file{tools/oracle4.c}, the Lean build of \file{NoGo4} and \file{Weak4}, the kernel replay
-\texttt{lake env leanchecker -{}-fresh Weak4}, and the axiom checks (including
+\file{tools/oracle4.c}, the Lean build of \file{NoGo4} and \file{Weak4}, the fresh kernel replay
+\texttt{lake env leanchecker -{}-fresh Weak4}, the independent external Rust kernel check
+\file{lean/check\_nanoda.py} (\texttt{nanoda\_bin}), and the axiom checks (including
 \texttt{NoGo4.wins\_not\_loses} and \texttt{NoGo4.value\_iff}) and token audit on every push to
 \texttt{main}; a manual trigger (\texttt{workflow\_dispatch}) also builds \file{Strong4}, replays it
 with \texttt{leanchecker}, and checks the axioms of its theorems.  In run~\texttt{47501247582} on

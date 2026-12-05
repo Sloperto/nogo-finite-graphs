@@ -118,9 +118,13 @@ jobs:
         working-directory: lean
         run: lake build NoGo4 Weak4 NoGo4.StrongSound
 
-      - name: Independent kernel replay of Weak4 from scratch (leanchecker)
+      - name: Fresh kernel replay of Weak4 from scratch (leanchecker)
         working-directory: lean
         run: lake env leanchecker --fresh Weak4
+
+      - name: Independent external Rust kernel check of Weak4 (nanoda_bin)
+        working-directory: lean
+        run: python3 check_nanoda.py
 
       - name: Axioms of the weak solution and of the exclusivity lemmas
         working-directory: lean
@@ -156,7 +160,7 @@ jobs:
           lake build NoGo4 Weak4
           lake build Strong4
 
-      - name: Independent kernel replay of Strong4 from scratch (leanchecker)
+      - name: Fresh kernel replay of Strong4 from scratch (leanchecker)
         working-directory: lean
         run: lake env leanchecker --fresh Strong4
 
