@@ -84,6 +84,7 @@ static unsigned legal_mask(unsigned bm, unsigned wm, int colour) {   /* legal <=
 /* ---------------- D8 representative ---------------- */
 static int canon(unsigned bm, unsigned wm, unsigned *cb, unsigned *cw) {   /* the image with the smallest ternary code */
     int best = -1, g;
+    *cb = bm; *cw = wm;      /* always overwritten at g = 0; set here so that no compiler sees them uninitialised */
     for (g = 0; g < 8; g++) {
         unsigned b = IMG[g][bm], w = IMG[g][wm];
         int code = T3[b] + 2 * T3[w];

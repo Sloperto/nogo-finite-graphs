@@ -35,7 +35,8 @@ what the two proofs need.
   the headers of the certificates were in Korean.  They were translated for v1.1.  No statement
   checked by a verifier or by Lean changed: the data lines of both certificates are byte for byte
   those of v1.0, and in the Lean sources only comments changed.  The four hashed files did change
-  (comment lines, messages, and one defensive bounds check in `verify_strong4.c`), so their hashes
+  (comment lines, messages, and in `verify_strong4.c` one defensive bounds check and one
+  initialisation that silences a compiler warning), so their hashes
   differ from those of v1.0; the hashes of v1.1 are listed below.
 - The working documents of the project, which are in Korean, are not part of v1.1: the working
   sources of the hand-proved theorems (`theorems/`), the diagnostic reports R01-R06 (`reports/`),
@@ -59,7 +60,8 @@ gcc -O2 -std=c99 -Wall -Wextra -pedantic -o verify_strong4 verify_strong4.c
 
 Both programs print statistics and a final line reporting the number of errors (0 errors for the
 files of this repository); the exit status is 0 exactly when there is no error.  Each run takes
-about 15 to 20 seconds.  The runs for this release used Python 3.11 and GCC 13.2.
+about 15 to 20 seconds.  The runs for this release used Python 3.11 and GCC 13.2; the continuous
+integration repeats them with the compiler of the current Ubuntu image.
 
 The verifiers and the mutation tests (`mutation_test.py` in each directory) read neither the
 solver's table of values nor any code in `tools/`.  The generators (`gen_weak4.py`,
@@ -77,7 +79,7 @@ checkout on any system has exactly these bytes.
 | `certificates/weak4_white_win/certificate.txt` | 943 | `45f6229a975e9b477b2727b000e33a91e7340ea1dc7b8a4ae14fe56b0a99e073` |
 | `certificates/weak4_white_win/verify_weak4.py` | 404 | `44413ad780f2297e409f35c41e067de2359019964cf6ccffa50e87bae040ed09` |
 | `certificates/strong4_full/certificate.txt` | 70,040 | `56d8b51259add5b58aa99d026132417ea80b6d011dda89316d973a2f52edf370` |
-| `certificates/strong4_full/verify_strong4.c` | 447 | `17077753444391e2ef837c16547018bf236703246334f3dcf7f1c5827acbc73f` |
+| `certificates/strong4_full/verify_strong4.c` | 448 | `759645ea7fdcb54f9726ec11e8183998ab1b70dc64de5af34412a51b354b3d6b` |
 
 The weak certificate has 8 comment lines and 935 data lines, the strong certificate 4 comment lines
 and 70,036 data lines.

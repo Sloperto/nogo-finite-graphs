@@ -54,7 +54,7 @@ jobs:
           45f6229a975e9b477b2727b000e33a91e7340ea1dc7b8a4ae14fe56b0a99e073  certificates/weak4_white_win/certificate.txt
           44413ad780f2297e409f35c41e067de2359019964cf6ccffa50e87bae040ed09  certificates/weak4_white_win/verify_weak4.py
           56d8b51259add5b58aa99d026132417ea80b6d011dda89316d973a2f52edf370  certificates/strong4_full/certificate.txt
-          17077753444391e2ef837c16547018bf236703246334f3dcf7f1c5827acbc73f  certificates/strong4_full/verify_strong4.c
+          759645ea7fdcb54f9726ec11e8183998ab1b70dc64de5af34412a51b354b3d6b  certificates/strong4_full/verify_strong4.c
           EOF
           test "$(wc -l < certificates/weak4_white_win/certificate.txt)" -eq 943
           test "$(wc -l < certificates/strong4_full/certificate.txt)" -eq 70040
@@ -72,7 +72,9 @@ jobs:
 
       - name: Strong solution - compile the verifier without warnings
         working-directory: certificates/strong4_full
-        run: gcc -O2 -std=c99 -Wall -Wextra -pedantic -Werror -o verify_strong4 verify_strong4.c
+        run: |
+          gcc --version | head -n 1
+          gcc -O2 -std=c99 -Wall -Wextra -pedantic -Werror -o verify_strong4 verify_strong4.c
 
       - name: Strong solution - verifier
         working-directory: certificates/strong4_full
@@ -86,6 +88,7 @@ jobs:
           grep -qx 'all mutations rejected: True' mutation.log
 
       - name: Solver - compile without warnings and solve the 4x4 board
+        if: ${{ !cancelled() }}
         run: |
           gcc -O2 -Wall -Wextra -Werror -o oracle4 tools/oracle4.c
           ./oracle4 | tee oracle4.log
