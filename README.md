@@ -42,8 +42,8 @@ what the two proofs need.
   sources of the hand-proved theorems (`theorems/`), the diagnostic reports R01-R06 (`reports/`),
   and the build reports, benchmarks and development scripts of the Lean package.  They are
   preserved at the Git tag `v1.0-artifacts`.
-- `paper/main.tex` is the source of version 1.0.1 of the paper.  Its appendices on reproduction and
-  on file hashes describe the repository at tag `v1.0-artifacts`.
+- `paper/main.tex` is the source of version 1.1-rc1 of the paper.  Its appendices on reproduction
+  and on file hashes match tag `v1.1-artifacts`.
 
 ## Verifying the certificates
 

@@ -1,5 +1,5 @@
 % !TEX program = pdflatex
-% Version 1.0.1 -- pdflatex (TeX Live 2026) Overfull \hbox fixes in Sec. 7.3 and Sec. 7.6; zero warnings under both pdflatex and Tectonic; no numbering changes.
+% Version 1.1-rc1 -- synced to v1.1-artifacts (English repository, extras/, CI, updated hashes and Lean metrics); added Remark on size-4 blockers on 4x4 (Sec. 3.3) and Lean implementation note (Sec. 7.6).
 \documentclass[11pt,reqno]{amsart}
 
 \usepackage[margin=1in]{geometry}
@@ -63,7 +63,7 @@
 
 \author{Sang-Seok Lee}
 \address{Independent Researcher}
-\date{November 29, 2026}
+\date{December 5, 2026}
 
 \begin{abstract}
 NoGo is the two-player placement game on a graph in which a move is legal exactly when, after it,
@@ -984,6 +984,18 @@ $\cF_{\Bk}=\{Q,\{1,2,3,4\}\}$ in~$F_2$.  So the two reductions agree in everythi
 blocker of size four.  After the history $1,5,2,6,3,7$ (legal in both), White's move at $4$ is legal
 and winning in $F_1$, whereas in $F_2$ it fills the blocker $\{1,2,3,4\}$ and is illegal by~(V1).
 \end{example}
+
+\begin{remark}[Size-four blockers on the \texorpdfstring{$4\times4$}{4x4} board]\label{rem:size4-44}
+On the $4\times4$ grid, a computational diagnostic (kind~(D), \file{tools/check\_sig8.py}) shows
+that across all $658{,}962$ symmetry classes with $|A|\le 8$, omitting blockers of size four from
+$\Sig$ yields the same $423{,}938$ signature classes with no value collision.  This concerns
+injectivity of the signature map on $4\times4$, not the soundness of the static validity check:
+dropping size-four blockers from~(V1) in the evaluator of Theorem~\ref{thm:eight} misclassifies the
+root value or a root move label on $186$ symmetry classes of the $4\times4$ board (kind~(D)),
+because a fourth move by one player can fill a four-point blocker.  Blockers of size four are
+therefore needed in~(V1) even on $4\times4$, as well as in the signature on general graphs
+(Example~\ref{ex:size4}).
+\end{remark}
 
 \subsection{Shadow layers and the strong rule for at most eight active vacancies}\label{ss:eight}
 
@@ -2576,7 +2588,7 @@ $70{,}040$ lines, four of them header comments), $48{,}834$ of type
 active vacancies and $1{,}831$ at most eight (Table~\ref{tab:strong}).  The value checks follow
 $77{,}955$ successor edges into the file and $154{,}960$ edges to leaves, the latter in $73{,}070$
 distinct symmetry classes, all evaluated according to Theorem~\ref{thm:eight} with no difference
-between the two computations at levels $1$--$3$.  The run takes about $16$ seconds and uses two arrays
+between the two computations at levels $1$--$3$.  The run takes about $17$ seconds and uses two arrays
 of $3^{16}$ bytes.  File hashes are given in Appendix~\ref{app:hashes}.
 \end{certclaim}
 
@@ -2639,9 +2651,10 @@ Theorem~\ref{thm:reach} for the weak one.  These are proved in this paper.
 \item That the verifier sources implement the checks (W1)--(W4) and (S1)--(S5): the rules, the
 symmetries of the square, the reduction and the signature, the set operations of
 Definition~\ref{def:losing}, and the reachability enumeration of Definition~\ref{def:reachM}.  The
-two sources have $395$ and $432$ lines.  Both were reviewed line by line in an independent
+two sources have $404$ and $448$ lines.  Both were reviewed line by line in an independent
 cross-review, in which the C source was compiled with \texttt{-std=c99 -Wall -Wextra -pedantic}
-without warnings, both verifiers were run on the certificates, and the mutation tests of
+without warnings (in the repository's continuous integration, also with \texttt{-Werror}), both
+verifiers were run on the certificates, and the mutation tests of
 Section~\ref{ss:aux} were re-run with the same outcome.  The sources themselves are not formally
 verified; Section~\ref{ss:lean} removes them from the trusted base instead.
 \item The compiler or interpreter, the operating system and the hardware.
@@ -2701,9 +2714,17 @@ Theorem~\ref{thm:static} and the eight-active-vacancy rule, and then for a bit-p
 proving it equal to the scalar one; the one-ply composition used in
 Proposition~\ref{prop:weak-sound}; and, for the strong solution, the completeness of the table for
 reachable positions, the soundness of its values, and the corollary on the labels of legal moves, as
-in Proposition~\ref{prop:strong-sound}.  These statements are proved inside Lean for the
-$4\times4$ grid.  The general theorems of Sections~\ref{sec:reduction}--\ref{sec:mirror}, for
-arbitrary finite graphs, are not formalised.
+in Proposition~\ref{prop:strong-sound}.  Two implementation choices inside \file{NoGo4/} simplify
+the formalised proofs relative to the general presentation in Sections~\ref{sec:endgame}
+and~\ref{sec:mirror}: \file{NoGo4/T6.lean} evaluates levels $1$--$3$ by the uniform shadow
+recursion (Corollary~\ref{cor:uniform}) rather than separate closed formulas, checks~(V1) directly
+against all false groups on the $4\times4$ board without truncating blockers at size four, and
+computes the closure in~(V2) by seven propagation rounds (sufficient for at most eight active
+points); \file{NoGo4/T52Sound.lean} proves soundness of the half-turn mirror leaf by checking
+directly that White's mirror reply is legal at every state of $\cM(P)$ and unfolding by induction
+on the layers, without formalising the mirror-atari criterion of Lemma~\ref{lem:mirror}.  These
+statements are proved inside Lean for the $4\times4$ grid.  The general theorems of
+Sections~\ref{sec:reduction}--\ref{sec:mirror}, for arbitrary finite graphs, are not formalised.
 
 \begin{certclaim}[Weak solution in Lean]\label{cc:lean-weak}
 The library \file{Weak4/} ($21$ generated files, one theorem for each of the $935$ decision nodes of
@@ -2711,10 +2732,9 @@ the weak certificate, the board computations closed by \texttt{decide~+kernel}) 
 \begin{verbatim}
 theorem nogo4x4_weak_solution : NoGo4.WeakSolution4x4
 \end{verbatim}
-and \texttt{\#print axioms} reports \texttt{[propext, Classical.choice, Quot.sound]}.  A build of the
-weak solution from scratch, that is, of \file{Weak4/} and of the $18$ files of \file{NoGo4/} on which
-it depends, takes $139.1$ seconds (about $2.3$ minutes), with a peak memory of $450.3$\,MB for the
-whole process tree.
+and \texttt{\#print axioms} reports \texttt{[propext, Classical.choice, Quot.sound]}.  A build of
+\file{NoGo4/} and \file{Weak4/} from scratch takes $164.3$ seconds (about $2.7$ minutes), with a
+peak memory of $446.4$\,MB for the whole process tree.
 \end{certclaim}
 
 \begin{certclaim}[Strong solution in Lean]\label{cc:lean-strong}
@@ -2738,9 +2758,9 @@ together with the corollary \texttt{nogo4x4\_weak\_solution\_from\_strong'}, of 
 By \texttt{\#print axioms}, the theorem \texttt{nogo4x4\_empty\_eval} depends on the axiom
 \texttt{propext} alone, and the first two theorems depend on \texttt{propext},
 \texttt{Classical.choice} and \texttt{Quot.sound}.  The build ran in
-sequential stages on top of \file{NoGo4/}; the stages took $9{,}320.5$ seconds in all (about
-$2$ hours $35$ minutes), with a maximal peak memory of $1{,}126.8$\,MB for the process tree.  The
-build occupies $521.2$\,MB on disk, of which $12.1$\,MB are Lean sources and $353.6$\,MB compiled
+sequential stages on top of \file{NoGo4/}; the stages took $9{,}607.8$ seconds in all (about
+$2$ hours $40$ minutes), with a maximal peak memory of $1{,}126.8$\,MB for the process tree.  The
+build occupies $521.3$\,MB on disk, of which $12.1$\,MB are Lean sources and $363.3$\,MB compiled
 \file{.olean} files.
 \end{certclaim}
 
@@ -2751,10 +2771,12 @@ about the strong certificate: the value of every reachable position and the labe
 move are those computed by an explicit function.
 
 \emph{Audit.}  The $676$ Lean source files of \file{NoGo4/}, \file{Weak4/} and \file{Strong4/},
-including the three library roots, contain, as whole words, none of \texttt{native\_decide},
-\texttt{sorry}, \texttt{axiom}, \texttt{unsafe}, \texttt{implemented\_by}, \texttt{extern},
-\texttt{partial}, \texttt{skipKernelTC}, \texttt{noncomputable} and \texttt{admit}, comments
-included.
+including the three library roots, contain, as whole words outside comments, none of
+\texttt{native\_decide}, \texttt{sorry}, \texttt{axiom}, \texttt{unsafe}, \texttt{implemented\_by},
+\texttt{extern}, \texttt{partial}, \texttt{skipKernelTC}, \texttt{noncomputable} and \texttt{admit}
+(comments included, the sole occurrence is the word \texttt{axiom} in the header comment of
+\file{NoGo4/Audit.lean}).  The scripts \file{lean/check\_axioms.py} and \file{lean/audit\_tokens.py}
+automate the axiom and token checks.
 
 \emph{Where the axioms come from.}  The theorem \texttt{nogo4x4\_empty\_eval} is closed by
 \texttt{decide~+kernel} alone and depends only on \texttt{propext}, which enters through the
@@ -2922,7 +2944,7 @@ The accompanying repository is
 \begin{center}
 \url{https://github.com/Sloperto/nogo-finite-graphs}
 \end{center}
-(commit~\texttt{70f0087ee167}, tag~\texttt{v1.0-artifacts}).  The certificates and verifiers are in
+(commit~\texttt{0ad711e397a1}, tag~\texttt{v1.1-artifacts}).  The certificates and verifiers are in
 its directory \file{certificates/}.  The verifiers need nothing but a Python~3 interpreter and a C99
 compiler.
 \begin{verbatim}
@@ -2936,32 +2958,34 @@ gcc -O2 -std=c99 -Wall -Wextra -pedantic \
 \end{verbatim}
 Both programs print the statistics quoted in Certified Claims~\ref{cc:weak} and~\ref{cc:strong}
 and a final line reporting the number of errors.  The runs reported here used Python~3.11 and
-GCC~13.2.  The generators (\file{gen\_weak4.py}, \file{gen\_strong4.py}), the comparisons with the
+GCC~13.2 (the continuous integration repeats them on Ubuntu with GCC~15.2 and \texttt{-Werror}).
+The generators (\file{gen\_weak4.py}, \file{gen\_strong4.py}), the comparisons with the
 solver and the mutation tests (\file{mutation\_test.py} in each directory) are in the same
 directories; the generators and the comparisons need the solver's table, the verifiers and the
 mutation tests do not.  The solver and the diagnostic scripts behind
 Section~\ref{sec:obstructions} are in \file{tools/}; the solver's tables are not stored in the
-repository and are regenerated by \file{tools/oracle4.c}.  Some later checks were made with separate
-scripts that are not in the repository: some of the counts of Computational
-Observation~\ref{obs:mirror44}(2), the second strategy of Computational
-Observation~\ref{obs:kernel}, the local check of the strong certificate in
-Section~\ref{ss:strong}, and the counts and labels for the $5\times5$ board in
-Section~\ref{sec:open}.
+repository and are regenerated by \file{tools/oracle4.c}.  The auxiliary programs and data behind
+Example~\ref{ex:boundary-mono}, Proposition~\ref{prop:odd-grids}, Computational
+Observation~\ref{obs:mirror44}(2), the $836$-node strategy of Computational
+Observation~\ref{obs:kernel}, the local check of the strong certificate in Section~\ref{ss:strong},
+and the $5\times5$ counts and labels in Section~\ref{sec:open} are in \file{extras/}.
 
 The formal proofs of Section~\ref{ss:lean} are in the directory \file{lean/}.  They need Lean~4.35.0
 with Lake~5.0.0 (the file \file{lean-toolchain} fixes the version) and no other package.  The
 sources \file{Weak4/} and \file{Strong4/} are part of the repository.  Except for the hand-written
 file \file{Strong4/Lemmas.lean} they are generated: \file{gen\_weak4.py} and \file{gen\_strong4.py}
 in \file{lean/} regenerate them from the certificates with identical output.  The script
-\file{run\_budget.py} (Python~3 with \texttt{psutil}, written for Windows) runs a build with
-\texttt{LEAN\_NUM\_THREADS=1}, records the memory of the whole process tree and stops the build above
-a fixed limit; \file{build\_strong4.sh} builds the strong solution stage by stage under it.  Both
-scripts contain the path of the Lean installation on the author's machine, \file{run\_budget.py} in
-its constants \texttt{ELAN\_HOME} and \texttt{ELAN\_BIN} and \file{build\_strong4.sh} in its first
-lines; it has to be changed to the local installation in both.
+\file{run\_budget.py} runs a build with \texttt{LEAN\_NUM\_THREADS=1}, records the resident memory
+of the whole process tree and stops the build above a fixed limit (using \texttt{psutil} when
+installed, and \file{/proc} or \file{ps} on POSIX systems otherwise); \file{build\_strong4.sh}
+builds the strong solution stage by stage under it.  Both scripts read the Lean installation path
+from the environment variable \texttt{ELAN\_HOME} (defaulting to \file{\textasciitilde/.elan}).
 \begin{verbatim}
 cd lean
-python run_budget.py --tag weak -- lake build NoGo4 Weak4
+lake build
+python check_axioms.py Weak4 nogo4x4_weak_solution
+python audit_tokens.py
+
 ./build_strong4.sh s1_data
 ./build_strong4.sh s3_entries_r7 s3_entries_r6 s3_entries_r5 \
     s3_entries_r4 s3_entries_r3 s3_entries_r2 s3_entries_r1 \
@@ -2969,25 +2993,30 @@ python run_budget.py --tag weak -- lake build NoGo4 Weak4
 ./build_strong4.sh s4_leaves_01 s4_leaves_02 s4_leaves_03 \
     s4_leaves_04 s4_leaves_05 s4_leaves_assembly
 ./build_strong4.sh s5_main
+python check_axioms.py Strong4 nogo4x4_strong_solution \
+    nogo4x4_strong_move_label nogo4x4_empty_eval
 \end{verbatim}
-The scripts write the output of every build to files in \file{budget\_logs/}.  The last stage writes
-the file \file{s2b\_s5\_main.stdout.txt}, which contains the \texttt{\#check} and
-\texttt{\#print axioms} output quoted in Certified Claim~\ref{cc:lean-strong}.  The scripts are not
-needed for the proofs themselves: \texttt{lake build NoGo4 Weak4} builds the weak solution, and
-\texttt{lake build} with the modules listed in a file of \file{strong4\_stages/} builds one stage of
-the strong solution.  An interrupted build is resumed by running the same command again, since
-Lake skips the modules already built.  The reports \file{STAGE0\_BUDGET.md} and
-\file{STAGE1A\_REPORT.md} to \file{STAGE2B\_REPORT.md} in \file{lean/} record every measurement of
-Section~\ref{ss:lean}.
+The scripts write the output of every stage to files in \file{budget\_logs/}.  The scripts are not
+needed for the proofs themselves: \texttt{lake build} builds the default targets \file{NoGo4} and
+\file{Weak4}, and \texttt{lake build Strong4} (or \texttt{lake build} with the modules listed in a
+file of \file{strong4\_stages/}) builds the strong solution.  An interrupted build is resumed by
+running the same command again, since Lake skips the modules already built.  The continuous
+integration workflow \file{.github/workflows/verify.yml} re-runs the hash checks, both verifiers,
+both mutation tests, \file{tools/oracle4.c}, the Lean build of \file{NoGo4} and \file{Weak4}, and
+the axiom and token audits on every push to \texttt{main} (with an optional manual trigger for
+\file{Strong4}).
 
 \clearpage
 %======================================================================
 \section{Correspondence with the repository}\label{app:map}
 %======================================================================
 
-The repository uses working labels for its hand-written sources and reports.
+The codebase and its historical working documents use working labels (such as \texttt{T6},
+\texttt{T5.2} and \texttt{R06}) in script names, Lean module names and certificate tags.
 Table~\ref{tab:map} relates them to the statements of this paper.  The labels are not used anywhere
-else in the paper.
+else in the paper.  In release \texttt{v1.1}, the Korean working notes (\file{theorems/},
+\file{reports/} and the Lean stage reports) were removed from the main tree and remain archived at
+tag \texttt{v1.0-artifacts} (commit~\texttt{70f0087ee167}).
 
 \begin{table}[ht]
 \centering
@@ -3008,9 +3037,9 @@ T4 (last four levels) &
   Lemmas~\ref{lem:W}--\ref{lem:TL2}, Definition~\ref{def:link},
   Theorem~\ref{thm:shadowcover}, Corollary~\ref{cor:degree}.\\
 T6 (eight active vacancies) &
-  Definitions~\ref{def:pattern}--\ref{def:losing}, Lemma~\ref{lem:closure},
-  Theorem~\ref{thm:eight}, Corollary~\ref{cor:uniform}, Lemma~\ref{lem:mask},
-  Remark~\ref{rem:limits}.\\
+  Definitions~\ref{def:pattern}, \ref{def:sig}, \ref{def:shadow} and~\ref{def:losing},
+  Lemma~\ref{lem:closure}, Theorem~\ref{thm:eight}, Corollary~\ref{cor:uniform},
+  Lemma~\ref{lem:mask}, Remark~\ref{rem:limits}.\\
 T8 (blocker monotonicity) &
   Section~\ref{sec:blocker}: Theorem~\ref{thm:blocker},
   Corollaries~\ref{cor:empty}--\ref{cor:clique}.  Remark~\ref{rem:nonmono} and
@@ -3048,6 +3077,7 @@ R01--R06 (diagnostic reports) &
 \label{tab:map}
 \end{table}
 
+\clearpage
 %======================================================================
 \section{File hashes}\label{app:hashes}
 %======================================================================
@@ -3060,13 +3090,13 @@ and~\ref{cc:strong} refer:
 \begin{tabular}{@{}l@{}}
 \toprule
 \file{weak4\_white\_win/certificate.txt}\\
-\quad\texttt{2a24bdfdcb2eaa0f0c070b9d2f2b9b67de6b4f6b2c3325fc56b20534e01066d1}\\
+\quad\texttt{45f6229a975e9b477b2727b000e33a91e7340ea1dc7b8a4ae14fe56b0a99e073}\\
 \file{weak4\_white\_win/verify\_weak4.py}\\
-\quad\texttt{c908b09f92cc760509cec063b7932113f270a59880871150b7465913ce461aa0}\\
+\quad\texttt{44413ad780f2297e409f35c41e067de2359019964cf6ccffa50e87bae040ed09}\\
 \file{strong4\_full/certificate.txt}\\
-\quad\texttt{75157c5f64d664d7420dc07efecf7b9bfd131b4d0d952e767d61327406c44b58}\\
+\quad\texttt{56d8b51259add5b58aa99d026132417ea80b6d011dda89316d973a2f52edf370}\\
 \file{strong4\_full/verify\_strong4.c}\\
-\quad\texttt{5e7d775edf4b27943f210fc041d931a57f44fe008843094df4711bdc0f406cf6}\\
+\quad\texttt{759645ea7fdcb54f9726ec11e8183998ab1b70dc64de5af34412a51b354b3d6b}\\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -3080,7 +3110,7 @@ and~\ref{cc:lean-strong} are stated (Section~\ref{ss:lean}).  The weak solution 
 these files only; the statements of the strong solution also name the computable function
 \texttt{Strong4.evalBoard}, defined in \file{Strong4/Table.lean} by table look-up and the formalised
 leaf evaluator, whose correctness they assert.  The repository files \file{NoGo4/Spec.lean} (85 lines) and
-\file{NoGo4/StrongSpec.lean} (26 lines) carry Korean doc-comments; below we reproduce their Lean~4
+\file{NoGo4/StrongSpec.lean} (26 lines) carry English doc-comments; below we reproduce their Lean~4
 declarations verbatim with comments omitted.  The symbols $\to$, $\forall$, $\exists$, $\wedge$,
 $\vee$ and $\neq$ stand for the corresponding Unicode characters of the source, and lines longer than
 $96$ characters are wrapped, the continuation being indented by four more spaces.
