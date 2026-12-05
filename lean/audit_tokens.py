@@ -3,10 +3,12 @@
 
 Searches every .lean file below this directory (build output in .lake/ excluded) for the tokens
 
-    sorry  admit  axiom  native_decide  unsafe  implemented_by  extern  partial  trustCompiler  ofReduceBool
+    sorry  admit  axiom  native_decide  unsafe  implemented_by  extern  partial  trustCompiler
+    ofReduceBool  skipKernelTC  noncomputable
 
-as whole words.  A proof that uses none of them outside comments has no gap, no added axiom, no
-compiled code trusted by the kernel and no non-terminating definition.  The script prints, per
+as whole words (12 tokens).  A proof that uses none of them outside comments has no gap, no added
+axiom, no compiled code trusted by the kernel, no non-terminating definition, no declaration
+exempted from kernel type checking and no noncomputable definition.  The script prints, per
 token, the number of occurrences in the raw text and the number outside comments, and exits with
 status 1 unless the number outside comments is 0 for every token.
 
@@ -18,7 +20,7 @@ import os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOKENS = ["sorry", "admit", "axiom", "native_decide", "unsafe", "implemented_by", "extern", "partial",
-          "trustCompiler", "ofReduceBool"]
+          "trustCompiler", "ofReduceBool", "skipKernelTC", "noncomputable"]
 # A token counts as a whole word if it is not continued by a letter, a digit, an underscore or a prime.
 WORD = {t: re.compile(r"(?<![A-Za-z0-9_'])" + re.escape(t) + r"(?![A-Za-z0-9_'])") for t in TOKENS}
 

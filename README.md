@@ -42,7 +42,7 @@ what the two proofs need.
   sources of the hand-proved theorems (`theorems/`), the diagnostic reports R01-R06 (`reports/`),
   and the build reports, benchmarks and development scripts of the Lean package.  They are
   preserved at the Git tag `v1.0-artifacts`.
-- `paper/main.tex` is the source of version 1.1-rc1 of the paper.  Its appendices on reproduction
+- `paper/main.tex` is the source of version 1.1-rc2 of the paper.  Its appendices on reproduction
   and on file hashes match tag `v1.1-artifacts`.
 
 ## Verifying the certificates
@@ -106,7 +106,10 @@ certificates with identical output.
 ```
 cd lean
 lake build                      # default targets NoGo4 and Weak4
+lake env leanchecker --fresh Weak4   # independent kernel replay from scratch
 python check_axioms.py Weak4 nogo4x4_weak_solution
+lake build NoGo4.StrongSound
+python check_axioms.py NoGo4.StrongSound NoGo4.wins_not_loses NoGo4.value_iff
 python audit_tokens.py
 ```
 
@@ -122,6 +125,7 @@ python run_budget.py --tag weak -- lake build NoGo4 Weak4
 ./build_strong4.sh s4_leaves_01 s4_leaves_02 s4_leaves_03 s4_leaves_04 \
     s4_leaves_05 s4_leaves_assembly
 ./build_strong4.sh s5_main
+lake env leanchecker --fresh Strong4
 python check_axioms.py Strong4 nogo4x4_strong_solution nogo4x4_strong_move_label nogo4x4_empty_eval
 ```
 
@@ -136,9 +140,15 @@ python check_axioms.py Strong4 nogo4x4_strong_solution nogo4x4_strong_move_label
   `python`).
 - `check_axioms.py` prints Lean's `#check` and `#print axioms` output for the given theorems and
   fails unless the axioms are among `propext`, `Classical.choice`, `Quot.sound`.
-  `audit_tokens.py` searches the Lean sources for `sorry`, `admit`, `axiom`, `native_decide`,
-  `unsafe`, `implemented_by`, `extern`, `partial`, `trustCompiler` and `ofReduceBool` and fails
-  unless there is no occurrence outside comments.
+  `audit_tokens.py` searches the Lean sources for the 12 tokens `sorry`, `admit`, `axiom`,
+  `native_decide`, `unsafe`, `implemented_by`, `extern`, `partial`, `trustCompiler`, `ofReduceBool`,
+  `skipKernelTC` and `noncomputable` and fails unless there is no occurrence outside comments.
+- `lake env leanchecker --fresh MODULE` replays the whole environment of `MODULE` (Lean core
+  included) in the kernel from scratch, independently of the build.  Without `--fresh` it replays
+  only the declarations of the named module itself, which for the library roots is almost nothing.
+- `NoGo4.wins_not_loses` (no position is both won and lost for the player to move) and
+  `NoGo4.value_iff` in `NoGo4/StrongSound.lean` justify reading `StrongValueCorrect` as "the value
+  function is correct"; `#print axioms` reports that they depend on no axiom.
 
 Measurements of the build of release v1.1 from a clean state (Lean 4.35.0, Lake 5.0.0, Windows 10,
 `LEAN_NUM_THREADS=1`):
@@ -156,7 +166,8 @@ Measurements of the build of release v1.1 from a clean state (Lean 4.35.0, Lake 
 The compiled libraries (`lean/.lake/build/lib/lean`) take 423 MB.  `check_axioms.py` reports
 `[propext, Classical.choice, Quot.sound]` for `nogo4x4_weak_solution`, `nogo4x4_strong_solution` and
 `nogo4x4_strong_move_label`, and `[propext]` for `nogo4x4_empty_eval`.  The token audit finds no
-occurrence outside comments (one in the raw text: the word "axiom" in a comment).
+occurrence outside comments (one in the raw text: the word "axiom" in a comment).  The kernel replay
+`lake env leanchecker --fresh Weak4` takes about 4 minutes 20 seconds on the same machine.
 
 ## Continuous integration
 
@@ -165,10 +176,13 @@ occurrence outside comments (one in the raw text: the word "axiom" in a comment)
 - `certificates-and-hygiene`: no Hangul in tracked files; the four hashes and line counts above;
   both verifiers and both mutation tests; `verify_strong4.c` and `tools/oracle4.c` compile without
   warnings; the solver's result for the empty board.
-- `lean-weak4-and-audit`: `lake build NoGo4 Weak4` with the toolchain of `lean/lean-toolchain`, the
-  axioms of `nogo4x4_weak_solution`, the token audit, and the size of the specification.
-- `lean-strong4` (only when started by hand with the input `build_strong4`): the full build of
-  `Strong4` and the axioms of its theorems.
+- `lean-weak4-and-audit`: `lake build NoGo4 Weak4 NoGo4.StrongSound` with the toolchain of
+  `lean/lean-toolchain`, the independent kernel replay `lake env leanchecker --fresh Weak4`, the
+  axioms of `nogo4x4_weak_solution` and of `NoGo4.wins_not_loses` and `NoGo4.value_iff`, the token
+  audit (12 tokens), and the size of the specification.
+- `lean-strong4` (only when started by hand, `workflow_dispatch` with the input `build_strong4`):
+  the full build of `Strong4`, the kernel replay `lake env leanchecker --fresh Strong4`, and the
+  axioms of its theorems and of `NoGo4.wins_not_loses` and `NoGo4.value_iff`.
 
 ## Solver tables are not included
 

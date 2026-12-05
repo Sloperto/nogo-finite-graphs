@@ -114,13 +114,19 @@ jobs:
           lean --version
           lake --version
 
-      - name: Build NoGo4 and Weak4
+      - name: Build NoGo4 and Weak4 (and NoGo4.StrongSound for the exclusivity lemmas)
         working-directory: lean
-        run: lake build NoGo4 Weak4
+        run: lake build NoGo4 Weak4 NoGo4.StrongSound
 
-      - name: Axioms of the weak solution
+      - name: Independent kernel replay of Weak4 from scratch (leanchecker)
         working-directory: lean
-        run: python3 check_axioms.py Weak4 nogo4x4_weak_solution
+        run: lake env leanchecker --fresh Weak4
+
+      - name: Axioms of the weak solution and of the exclusivity lemmas
+        working-directory: lean
+        run: |
+          python3 check_axioms.py Weak4 nogo4x4_weak_solution
+          python3 check_axioms.py NoGo4.StrongSound NoGo4.wins_not_loses NoGo4.value_iff
 
       - name: Token audit and size of the specification
         working-directory: lean
@@ -150,12 +156,17 @@ jobs:
           lake build NoGo4 Weak4
           lake build Strong4
 
-      - name: Axioms of the strong solution
+      - name: Independent kernel replay of Strong4 from scratch (leanchecker)
+        working-directory: lean
+        run: lake env leanchecker --fresh Strong4
+
+      - name: Axioms of the strong solution and of the exclusivity lemmas
         working-directory: lean
         run: >
           python3 check_axioms.py Strong4
           nogo4x4_strong_solution nogo4x4_strong_move_label nogo4x4_empty_eval
           "nogo4x4_weak_solution_from_strong'"
+          NoGo4.wins_not_loses NoGo4.value_iff
 
       - name: Token audit
         working-directory: lean
