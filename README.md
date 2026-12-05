@@ -42,7 +42,7 @@ what the two proofs need.
   sources of the hand-proved theorems (`theorems/`), the diagnostic reports R01-R06 (`reports/`),
   and the build reports, benchmarks and development scripts of the Lean package.  They are
   preserved at the Git tag `v1.0-artifacts`.
-- `paper/main.tex` is the source of version 1.1-rc2 of the paper.  Its appendices on reproduction
+- `paper/main.tex` is the source of version 1.1-rc3 of the paper.  Its appendices on reproduction
   and on file hashes match tag `v1.1-artifacts`.
 
 ## Verifying the certificates
@@ -177,12 +177,15 @@ occurrence outside comments (one in the raw text: the word "axiom" in a comment)
   both verifiers and both mutation tests; `verify_strong4.c` and `tools/oracle4.c` compile without
   warnings; the solver's result for the empty board.
 - `lean-weak4-and-audit`: `lake build NoGo4 Weak4 NoGo4.StrongSound` with the toolchain of
-  `lean/lean-toolchain`, the independent kernel replay `lake env leanchecker --fresh Weak4`, the
+  `lean/lean-toolchain`, the fresh kernel replay `lake env leanchecker --fresh Weak4`, the
   axioms of `nogo4x4_weak_solution` and of `NoGo4.wins_not_loses` and `NoGo4.value_iff`, the token
   audit (12 tokens), and the size of the specification.
 - `lean-strong4` (only when started by hand, `workflow_dispatch` with the input `build_strong4`):
   the full build of `Strong4`, the kernel replay `lake env leanchecker --fresh Strong4`, and the
   axioms of its theorems and of `NoGo4.wins_not_loses` and `NoGo4.value_iff`.
+  Run 47501247582 of this job (commit `eeb08ea9601b`, 5 December 2026, `ubuntu-latest`) passed:
+  the build took 54 minutes 13 seconds and `lake env leanchecker --fresh Strong4` 1 hour 58 minutes
+  14 seconds (2 hours 52 minutes 37 seconds for the whole job).
 
 ## Solver tables are not included
 
