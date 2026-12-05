@@ -2892,9 +2892,10 @@ specification and the statements of the final theorems into the terms that the k
 \item the kernel of Lean~4.35.0, including its GMP-accelerated arithmetic on natural numbers; the
 integrity of the compiled environment that Lake assembles from \file{.olean} files, which is
 mitigated by an independent kernel replay of the whole environment from scratch with
-\texttt{lake env leanchecker --fresh}, run in the continuous integration on \file{Weak4} on every
-push and on \file{Strong4} under \texttt{workflow\_dispatch} (locally, the replay of \file{Weak4}
-takes about four minutes); and the three standard axioms \texttt{propext},
+\texttt{lake env leanchecker -{}-fresh}, run in the continuous integration on \file{Weak4} on every
+push and on \file{Strong4} under \texttt{workflow\_dispatch} (locally, the fresh replays of
+\file{Weak4} and \file{Strong4} both pass, taking about $4$ minutes and $2$ hours $37$ minutes
+respectively); and the three standard axioms \texttt{propext},
 \texttt{Classical.choice} and \texttt{Quot.sound};
 \item when one relies on the continuous integration instead of reading the output of
 \texttt{\#print axioms} directly, the script \file{lean/check\_axioms.py} that checks this output;
@@ -3107,11 +3108,11 @@ the final \file{Strong4} build.  The scripts are not needed for the proofs thems
 targets \file{NoGo4} and \file{Weak4}, and \texttt{lake build Strong4} (or \texttt{lake build} with
 the modules listed in a file of \file{strong4\_stages/}) builds the strong solution.  An interrupted
 build is resumed by running the same command again, since Lake skips the modules already built.
-The command \texttt{lake env leanchecker --fresh} replays the whole environment of the named module
+The command \texttt{lake env leanchecker -{}-fresh} replays the whole environment of the named module
 in the kernel from scratch, independently of the build.  The continuous integration workflow
 \file{.github/workflows/verify.yml} re-runs the hash checks, both verifiers, both mutation tests,
 \file{tools/oracle4.c}, the Lean build of \file{NoGo4} and \file{Weak4}, the kernel replay
-\texttt{lake env leanchecker --fresh Weak4}, and the axiom checks (including
+\texttt{lake env leanchecker -{}-fresh Weak4}, and the axiom checks (including
 \texttt{NoGo4.wins\_not\_loses} and \texttt{NoGo4.value\_iff}) and token audit on every push to
 \texttt{main}; a manual trigger (\texttt{workflow\_dispatch}) also builds \file{Strong4}, replays it
 with \texttt{leanchecker}, and checks the axioms of its theorems.
