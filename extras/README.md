@@ -1,9 +1,8 @@
 # extras/ - auxiliary checks
 
 Separate programs and data behind a few later statements of the paper.  They were written during a
-separate AI-assisted review session on an earlier draft (manuscript version 0.7; see the
-Declarations of the paper), and the notes in this directory cite the numbering of that draft.  The files are kept as
-they were written.
+separate AI-assisted review session on an earlier draft (manuscript version 0.7), and the notes
+in this directory cite the numbering of that draft.  The files are kept as they were written.
 
 Nothing here is part of the certified claims.  The verifiers in `certificates/` and the Lean proofs
 in `lean/` read none of these files, and the hashes in the root `README.md` do not cover them.

@@ -13,7 +13,7 @@ For every residual D8 orbit:
                   (variant B) — both are lowerings for the mirror player — and the mirror strategy is run there.
 Output: data/r06_sym.json
 """
-import json, subprocess, sys
+import json, os, subprocess, sys
 from collections import Counter, defaultdict
 from r06_common import load_orbits, decode, datum, local, relabel, dline
 from diag_lowrank import PERM, bits, pc
@@ -80,7 +80,8 @@ def main():
                 jobs.append((ri, "t8", k)); lines.append(dline(n, mover, T, S, FA, sig))
                 FB_ = [None, None]; FB_[m] = F[m]; FB_[1 - m] = sorted(im[m])
                 jobs.append((ri, "t8", k)); lines.append(dline(n, mover, T, S, FB_, sig))
-    out = subprocess.run(["./r06solve.exe"], input="\n".join(lines) + "\n", capture_output=True, text=True).stdout.split()
+    exe = "./r06solve" if os.path.exists("./r06solve") else "./r06solve.exe"
+    out = subprocess.run([exe], input="\n".join(lines) + "\n", capture_output=True, text=True).stdout.split()
     assert len(out) == len(jobs)
     contradictions = 0
     for (ri, kind, k), r in zip(jobs, out):

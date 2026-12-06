@@ -42,7 +42,7 @@ what the two proofs need.
   sources of the hand-proved theorems (`theorems/`), the diagnostic reports R01-R06 (`reports/`),
   and the build reports, benchmarks and development scripts of the Lean package.  They are
   preserved at the Git tag `v1.0-artifacts`.
-- `paper/main.tex` is the source of version 1.1-rc5 of the paper.  Its appendices on reproduction
+- `paper/main.tex` is the source of version 1.1-rc6 of the paper.  Its appendices on reproduction
   and on file hashes match tag `v1.1-artifacts`.
 
 ## Verifying the certificates
@@ -174,8 +174,9 @@ Memory and sizes on disk are in MiB (2^20 bytes): the built `lean/` directory ta
 12.1 MiB are Lean sources and 363.3 MiB compiled `.olean` files; the directory
 `lean/.lake/build/lib/lean` (with the intermediate `.ilean` and `.trace` files) takes 403.1 MiB
 (423 MB).  `check_axioms.py` reports
-`[propext, Classical.choice, Quot.sound]` for `nogo4x4_weak_solution`, `nogo4x4_strong_solution` and
-`nogo4x4_strong_move_label`, and `[propext]` for `nogo4x4_empty_eval`.  The token audit finds no
+`[propext, Classical.choice, Quot.sound]` for `nogo4x4_weak_solution`, `nogo4x4_strong_solution`,
+`nogo4x4_strong_move_label` and `nogo4x4_weak_solution_from_strong'`, and `[propext]` for
+`nogo4x4_empty_eval`.  The token audit finds no
 occurrence outside comments (one in the raw text: the word "axiom" in a comment).  The kernel replay
 `lake env leanchecker --fresh Weak4` takes about 4 minutes 20 seconds on the same machine.
 
