@@ -42,7 +42,7 @@ what the two proofs need.
   sources of the hand-proved theorems (`theorems/`), the diagnostic reports R01-R06 (`reports/`),
   and the build reports, benchmarks and development scripts of the Lean package.  They are
   preserved at the Git tag `v1.0-artifacts`.
-- `paper/main.tex` is the source of version 1.1-rc4 of the paper.  Its appendices on reproduction
+- `paper/main.tex` is the source of version 1.1-rc5 of the paper.  Its appendices on reproduction
   and on file hashes match tag `v1.1-artifacts`.
 
 ## Verifying the certificates
@@ -59,8 +59,8 @@ gcc -O2 -std=c99 -Wall -Wextra -pedantic -o verify_strong4 verify_strong4.c
 ```
 
 Both programs print statistics and a final line reporting the number of errors (0 errors for the
-files of this repository); the exit status is 0 exactly when there is no error.  Each run takes
-about 15 to 20 seconds.  The runs for this release used Python 3.11 and GCC 13.2; the continuous
+files of this repository); the exit status is 0 exactly when there is no error.  The runs take
+about 14 and 17 seconds.  The runs for this release used Python 3.11 and GCC 13.2; the continuous
 integration repeats them with the compiler of the current Ubuntu image.
 
 The verifiers and the mutation tests (`mutation_test.py` in each directory) read neither the
@@ -127,11 +127,12 @@ python run_budget.py --tag weak -- lake build NoGo4 Weak4
     s4_leaves_05 s4_leaves_assembly
 ./build_strong4.sh s5_main
 lake env leanchecker --fresh Strong4
-python check_axioms.py Strong4 nogo4x4_strong_solution nogo4x4_strong_move_label nogo4x4_empty_eval
+python check_axioms.py Strong4 nogo4x4_strong_solution nogo4x4_strong_move_label \
+    nogo4x4_empty_eval "nogo4x4_weak_solution_from_strong'" NoGo4.wins_not_loses NoGo4.value_iff
 ```
 
 - `run_budget.py` runs a command with `LEAN_NUM_THREADS=1`, records the resident memory of the
-  whole process tree in `lean/budget_logs/`, and stops the build above a fixed limit (11 GB).  It
+  whole process tree in `lean/budget_logs/`, and stops the build above a fixed limit (11,264 MiB).  It
   runs on Windows, Linux and macOS: with the Python package `psutil` if it is installed, otherwise
   through `/proc` on Linux and `ps` on other POSIX systems (on Windows `psutil` is required).
 - `build_strong4.sh` builds the modules listed in `strong4_stages/<stage>.txt` under
@@ -161,15 +162,15 @@ Measurements of the build of release v1.1 from a clean state (Lean 4.35.0, Lake 
 
 | Build | Time | Peak memory of the process tree |
 |---|---:|---:|
-| `NoGo4` and `Weak4` | 164 s | 446 MB |
-| `Strong4`: `s1_data` | 142 s | 694 MB |
-| `Strong4`: `s2_gate_E7`, `s2_gate_E5`, `s2_gate_L8` (optional early checks) | 45 s | 917 MB |
-| `Strong4`: `s3_entries_r7` to `s3_entries_r0` | 1,021 s | 1,127 MB |
-| `Strong4`: `s4_leaves_01` to `s4_leaves_05`, `s4_leaves_assembly` | 8,394 s | 1,037 MB |
-| `Strong4`: `s5_main` | 5 s | 404 MB |
-| `Strong4`, total | 9,608 s (2 h 40 min) | 1,127 MB |
+| `NoGo4` and `Weak4` | 164 s | 446 MiB |
+| `Strong4`: `s1_data` | 142 s | 694 MiB |
+| `Strong4`: `s2_gate_E7`, `s2_gate_E5`, `s2_gate_L8` (optional early checks) | 45 s | 917 MiB |
+| `Strong4`: `s3_entries_r7` to `s3_entries_r0` | 1,021 s | 1,127 MiB |
+| `Strong4`: `s4_leaves_01` to `s4_leaves_05`, `s4_leaves_assembly` | 8,394 s | 1,037 MiB |
+| `Strong4`: `s5_main` | 5 s | 404 MiB |
+| `Strong4`, total | 9,608 s (2 h 40 min) | 1,127 MiB |
 
-Sizes on disk are in MiB (2^20 bytes): the built `lean/` directory takes 521.3 MiB, of which
+Memory and sizes on disk are in MiB (2^20 bytes): the built `lean/` directory takes 521.3 MiB, of which
 12.1 MiB are Lean sources and 363.3 MiB compiled `.olean` files; the directory
 `lean/.lake/build/lib/lean` (with the intermediate `.ilean` and `.trace` files) takes 403.1 MiB
 (423 MB).  `check_axioms.py` reports
@@ -200,7 +201,7 @@ occurrence outside comments (one in the raw text: the word "axiom" in a comment)
 ## Solver tables are not included
 
 The exhaustive solver writes large tables to a directory `data/` (for instance
-`values_3pow16.bin`, 41 MB).  These tables are not part of the repository.  They are needed only
+`values_3pow16.bin`, 41 MiB).  These tables are not part of the repository.  They are needed only
 by the generators, the comparisons with the solver and the diagnostic scripts, and can be
 regenerated in less than a minute with `tools/oracle4.c`:
 

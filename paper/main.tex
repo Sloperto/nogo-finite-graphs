@@ -1,5 +1,5 @@
 % !TEX program = pdflatex
-% Version 1.1-rc4 -- referee round 3: nanoda_bin in the trusted base, Declarations (funding, competing interests, availability), edge-case guards in Thm 3.14 and (W2), README sync, prose polish.
+% Version 1.1-rc5 -- internal audit: memory in MiB, secondary citation marked, Declarations order, Contributions and trusted-base item (3) tightened, Appendix A synchronised with README and CI.
 \documentclass[11pt,reqno]{amsart}
 
 \usepackage[margin=1in]{geometry}
@@ -126,7 +126,7 @@ normal play also on connected bipartite subcubic graphs.
 Shan~\cite{Shan2013} analysed $4\times4$ endgame positions with combinatorial game theory, finding a
 maximum temperature of~$2$ among the endgame positions examined (at endgame search depths $6$
 and~$8$; a $4\times7$ position of temperature $2\frac12$ is also given), and derived basic
-propositions from this analysis.  He also reported that the empty $3\times3$ and $4\times4$ boards
+propositions from this analysis.  Shan also reported that the empty $3\times3$ and $4\times4$ boards
 have the combinatorial game values $\ast$ and~$0$: the first player wins on $3\times3$ and the second
 player wins on $4\times4$~\cite[Section~4.4.3]{Shan2013}.  The $5\times5$ board was solved by search
 by She~\cite{She2013} and by Cazenave's Monte Carlo game solver~\cite{Cazenave2021}.  Du, Wei and
@@ -156,9 +156,7 @@ vacancies no longer appear.
 \emph{Contributions.}
 The value of the $4\times4$ board is thus not new, and we do not claim it.  Nor is it hard to
 compute: an exhaustive retrograde analysis over the $3^{16}$ colourings of the board takes a few
-seconds (\file{tools/oracle4.c}).  The contribution of Section~\ref{sec:cert} is therefore not the
-value but certificates that can be checked one ply at a time without the solver's table, and proofs
-in the Lean~4 kernel against a $111$-line specification.  The contributions of this paper are
+seconds (\file{tools/oracle4.c}).  The paper contributes:
 \begin{enumerate}
 \item[(a)] a structure theory of NoGo on arbitrary finite simple graphs
 (Sections~\ref{sec:reduction}--\ref{sec:mirror});
@@ -2869,7 +2867,7 @@ theorem nogo4x4_weak_solution : NoGo4.WeakSolution4x4
 \end{verbatim}
 and \texttt{\#print axioms} reports \texttt{[propext, Classical.choice, Quot.sound]}.  A build of
 \file{NoGo4/} and \file{Weak4/} from scratch takes $164.3$ seconds (about $2.7$ minutes), with a
-peak memory of $446.4$\,MB for the whole process tree.  The exported proof term of
+peak memory of $446.4$\,MiB ($2^{20}$ bytes) for the whole process tree.  The exported proof term of
 \texttt{nogo4x4\_weak\_solution} ($9{,}817$ declarations) is also accepted with no error by the
 independent external Rust typechecker \texttt{nanoda\_bin}~0.4.19 (bundled in the Lean~4.35.0
 toolchain, via \file{lean/check\_nanoda.py}), permitting only \texttt{propext},
@@ -2899,8 +2897,8 @@ By \texttt{\#print axioms}, the theorem \texttt{nogo4x4\_empty\_eval} depends on
 \texttt{Classical.choice} and \texttt{Quot.sound}.  The build ran on the author's workstation
 (Windows~10, Lean~4.35.0, Lake~5.0.0, \texttt{LEAN\_NUM\_THREADS=1}) in December 2026, in
 sequential stages on top of \file{NoGo4/}; the stages took $9{,}607.8$ seconds in all (about
-$2$ hours $40$ minutes), with a maximal peak memory of $1{,}126.8$\,MB for the process tree.  The
-build occupies $521.3$\,MiB ($2^{20}$ bytes) on disk, of which $12.1$\,MiB are Lean sources and
+$2$ hours $40$ minutes), with a maximal peak memory of $1{,}126.8$\,MiB for the process tree.  The
+build occupies $521.3$\,MiB on disk, of which $12.1$\,MiB are Lean sources and
 $363.3$\,MiB compiled \file{.olean} files.  In the workflow \file{.github/workflows/verify.yml} of the repository, the job
 \texttt{lean-strong4} that repeats this build is started by hand (\texttt{workflow\_dispatch}) rather
 than on every push, because of its running time of several hours.  Its run~\texttt{47501247582} on
@@ -2949,20 +2947,19 @@ that it states the rules of $4\times4$ NoGo and the intended notions of value an
 enters the statement, but its correctness is what the theorems prove);
 \item the parser and the elaborator of Lean~4.35.0, insofar as they turn the $111$-line
 specification and the statements of the final theorems into the terms that the kernel checks;
-\item the kernel of Lean~4.35.0, including its GMP-accelerated arithmetic on natural numbers; the
-integrity of the compiled environment that Lake assembles from \file{.olean} files, which is
-mitigated by a fresh replay of the whole environment by the same kernel
+\item the kernel of Lean~4.35.0, including its GMP-accelerated arithmetic on natural numbers, the
+three standard axioms \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}, and the
+integrity of the compiled environment that Lake assembles from \file{.olean} files.  The last point
+is mitigated by a fresh replay of the whole environment by the same kernel
 (\texttt{lake env leanchecker -{}-fresh}), run in the continuous integration on \file{Weak4} on every
 push and on \file{Strong4} under \texttt{workflow\_dispatch} (run~\texttt{47501247582}, passed in
-$1$ hour $58$ minutes; locally the fresh replays of \file{Weak4} and \file{Strong4} take about
-$4$ minutes and $2$ hours $37$ minutes), and for \file{Weak4} additionally by an independent
-external Rust typechecker (\texttt{nanoda\_bin}~0.4.19, run on every push in continuous
-integration); this external check in turn trusts that \texttt{leanexport} translates the elaborated
-specification faithfully into the export format, and trusts the extensions \texttt{nat\_extension}
-and \texttt{string\_extension} of \texttt{nanoda\_bin}, which correspond to the GMP-accelerated
-arithmetic of the C++ kernel; because of the size of the export and the checking time it is applied
-to \file{Weak4} only, not to \file{Strong4}; and the three standard axioms \texttt{propext},
-\texttt{Classical.choice} and \texttt{Quot.sound};
+$1$ hour $58$ minutes; locally the two replays take about $4$ minutes and $2$ hours $37$ minutes).
+For \file{Weak4} alone, because of the size of the export and the checking time, the independent
+external Rust typechecker \texttt{nanoda\_bin}~0.4.19 checks the proof term again on every push; this
+check in turn trusts that \texttt{leanexport} translates the compiled declarations, the
+specification included, faithfully into the export format, and trusts the extensions
+\texttt{nat\_extension} and \texttt{string\_extension} of \texttt{nanoda\_bin}, which correspond to
+the GMP-accelerated arithmetic of the C++ kernel;
 \item the script \file{lean/check\_axioms.py}, when one relies on the continuous integration
 instead of reading the output of \texttt{\#print axioms} directly, and likewise the script
 \file{lean/check\_nanoda.py} that runs the external check;
@@ -3031,10 +3028,7 @@ substantial part of the initial progress were carried out with Codex (\mbox{GPT-
 work, namely the formulation of the theorems in their present form, the implementation of the
 certificates and verifiers, the formal verification in Lean~4 and the writing of the manuscript, was
 carried out with the assistance of Claude Code (Claude Opus~5.5 and Fable~5.2) and Antigravity
-(Gemini~4 Neon), used as research, programming, formalisation and drafting tools.  These systems were
-accessed between October and December 2026: ChatGPT through its web interface, Codex through the
-Codex CLI, Claude Opus~5.5 and Fable~5.2 through the Claude Code CLI, and Gemini~4 Neon through
-Antigravity.
+(Gemini~4 Neon), used as research, programming, formalisation and drafting tools.
 
 Some results arose in AI-assisted review or exploration sessions separate from those in which the
 manuscript was written, and none comes from a human referee.  Example~\ref{ex:size4} arose in a
@@ -3051,7 +3045,9 @@ Proposition~\ref{prop:odd-grids}, the weakened boundary condition of Theorem~\re
 together with Example~\ref{ex:boundary-mono}, Computational Observations~\ref{obs:five-count}
 and~\ref{obs:five-deviation}, and the strategy with $836$ White decision nodes in Computational
 Observation~\ref{obs:kernel}.  The two verifier sources were reviewed line by line in reviews with
-Claude Code and Codex.
+Claude Code and Codex.  These systems were accessed between October and December 2026: ChatGPT
+through its web interface, Codex through the Codex CLI, Claude Opus~5.5 and Fable~5.2 through the
+Claude Code CLI, and Gemini~4 Neon through Antigravity.
 
 \emph{Authorship and verification.}  None of these systems is an author.  The author set the
 direction of the research, orchestrated the work, made the final decision on every result, and
@@ -3139,6 +3135,8 @@ lake build
 lake env leanchecker --fresh Weak4
 python check_nanoda.py
 python check_axioms.py Weak4 nogo4x4_weak_solution
+lake build NoGo4.StrongSound
+python check_axioms.py NoGo4.StrongSound NoGo4.wins_not_loses NoGo4.value_iff
 python audit_tokens.py
 
 ./build_strong4.sh s1_data
@@ -3151,6 +3149,7 @@ python audit_tokens.py
 lake env leanchecker --fresh Strong4
 python check_axioms.py Strong4 nogo4x4_strong_solution \
     nogo4x4_strong_move_label nogo4x4_empty_eval \
+    "nogo4x4_weak_solution_from_strong'" \
     NoGo4.wins_not_loses NoGo4.value_iff
 \end{verbatim}
 The scripts write the output of every stage to files in \file{budget\_logs/}.  Besides the stages
@@ -3162,14 +3161,12 @@ the modules listed in a file of \file{strong4\_stages/}) builds the strong solut
 build is resumed by running the same command again, since Lake skips the modules already built.
 The command \texttt{lake env leanchecker -{}-fresh} is a fresh replay of the whole environment of
 the named module by the same kernel: it re-checks every declaration from scratch instead of
-trusting the compiled \file{.olean} files.  The continuous integration workflow
-\file{.github/workflows/verify.yml} re-runs the hash checks, both verifiers, both mutation tests,
-\file{tools/oracle4.c}, the Lean build of \file{NoGo4} and \file{Weak4}, the fresh kernel replay
-\texttt{lake env leanchecker -{}-fresh Weak4}, the independent external Rust kernel check
-\file{lean/check\_nanoda.py} (\texttt{nanoda\_bin}), and the axiom checks (including
-\texttt{NoGo4.wins\_not\_loses} and \texttt{NoGo4.value\_iff}) and token audit on every push to
-\texttt{main}; a manual trigger (\texttt{workflow\_dispatch}) also builds \file{Strong4}, replays it
-with \texttt{leanchecker}, and checks the axioms of its theorems.  In run~\texttt{47501247582} on
+trusting the compiled \file{.olean} files.  On every push to \texttt{main} the continuous
+integration workflow \file{.github/workflows/verify.yml} re-runs the hash checks, both verifiers,
+both mutation tests and \file{tools/oracle4.c}, and the commands in the first part of the Lean
+block above, from \texttt{lake build} to \texttt{audit\_tokens.py}.  A manual trigger (\texttt{workflow\_dispatch})
+also builds \file{Strong4}, replays it with \texttt{leanchecker}, and checks the axioms of its
+theorems and of the two exclusivity lemmas.  In run~\texttt{47501247582} on
 \texttt{ubuntu-latest} this job passed in $2$ hours $52$ minutes $37$ seconds: $54$ minutes $13$ seconds
 for the build of \file{NoGo4}, \file{Weak4} and \file{Strong4}, and $1$ hour $58$ minutes $14$ seconds
 for \texttt{lake env leanchecker -{}-fresh Strong4}.
@@ -3366,7 +3363,8 @@ end~NoGo4
 
 %======================================================================
 % References.  All entries below were checked against the primary sources
-% or the publishers' bibliographic records.
+% or the publishers' bibliographic records; secondary citations are marked
+% "cited in".
 %======================================================================
 \begin{thebibliography}{99}
 
@@ -3447,7 +3445,8 @@ S.~Huntemann, Game values of strong placement games, preprint [math.CO], August 
 \href{https://arxiv.org/abs/1908.10182}{arXiv:1908.10182}.
 
 \bibitem{Moore2005}
-J.~Moore, Anti Atari Go, \emph{Sensei's Library}, version~1, 1~April 2005.
+J.~Moore, Anti Atari Go, \emph{Sensei's Library}, version~1, 1~April 2005
+(cited in~\cite{BurkeDaviesTennenhouse2026,Shan2013}).
 
 \bibitem{UAlbertaNoGo}
 M.~M\"uller, Solving NoGo on small board sizes, University of Alberta, \url{https://webdocs.cs.ualberta.ca/~mmueller/nogo/solving.html} (cited in~\cite{DuWM2024}).
