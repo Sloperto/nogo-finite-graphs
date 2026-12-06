@@ -1,8 +1,8 @@
 # extras/ - auxiliary checks
 
-Separate programs and data behind a few later statements of the paper.  They were written during an
-independent review of an earlier draft (manuscript version 0.7; see the Acknowledgements of the
-paper), and the notes in this directory cite the numbering of that draft.  The files are kept as
+Separate programs and data behind a few later statements of the paper.  They were written during a
+separate AI-assisted review session on an earlier draft (manuscript version 0.7; see the
+Declarations of the paper), and the notes in this directory cite the numbering of that draft.  The files are kept as
 they were written.
 
 Nothing here is part of the certified claims.  The verifiers in `certificates/` and the Lean proofs
@@ -12,8 +12,8 @@ All programs are self-contained: C++17 or C++20 and Python 3, standard library o
 
 | Subject | Files | What it gives |
 |---|---|---|
-| **5x5 early deviation** (Section 8 of the paper) | `5x5-README.txt`, `5x5-labels.tsv`, `bitboard.cpp`, `reference.cpp` | Labels (win / loss / illegal) of all 25 points after the 6-, 7- and 8-ply prefixes of the line c3 c2 c4 d4 b2 b4 d2 c5 on the 5x5 board.  Two independent exhaustive searches, with different board representations, caches and move orders, give the same labels |
-| **5x5 rank-five census** (Section 8) | `rank-five-notes.txt`, `rank-five.cpp`, `rank-five-symmetry.cpp`, `rank-five-sample.cpp`, `rank-five-counts.tsv`, `rank-five-fixed.tsv` | Number of reachable 5x5 boards of rank at most 16 with at most eight active vacancies: 5,213,572,444 labelled boards in 651,716,001 symmetry classes.  A full enumerator, a check of the fixed-point counts through Burnside's lemma, and a randomised comparison of the census formulas with direct flood fill |
+| **5x5 early deviation** (Section 6.4 of the paper) | `5x5-README.txt`, `5x5-labels.tsv`, `bitboard.cpp`, `reference.cpp` | Labels (win / loss / illegal) of all 25 points after the 6-, 7- and 8-ply prefixes of the line c3 c2 c4 d4 b2 b4 d2 c5 on the 5x5 board.  Two independent exhaustive searches, with different board representations, caches and move orders, give the same labels |
+| **5x5 rank-five census** (Section 6.4) | `rank-five-notes.txt`, `rank-five.cpp`, `rank-five-symmetry.cpp`, `rank-five-sample.cpp`, `rank-five-counts.tsv`, `rank-five-fixed.tsv` | Number of reachable 5x5 boards of rank at most 16 with at most eight active vacancies: 5,213,572,444 labelled boards in 651,716,001 symmetry classes.  A full enumerator, a check of the fixed-point counts through Burnside's lemma, and a randomised comparison of the census formulas with direct flood fill |
 | **836-node weak witness** (Section 6) | `weak4/README.txt`, `weak4/verify.cpp`, `weak4/witness.txt`, `weak4/weak4_836_repo_format.txt` | A winning strategy of White on the 4x4 board with 836 decision nodes (3, 30, 179, 624 at ranks 1, 3, 5, 7), smaller than the 935 nodes of `certificates/weak4_white_win/`, with its own checker.  `weak4_836_repo_format.txt` is the same strategy in the format of `certificates/weak4_white_win/`, and `verify_weak4.py` accepts it |
 | **Local coverage of the strong certificate** (Section 7.3) | `coverage4-notes.txt`, `coverage4.cpp` | A local replacement for the completeness check of the strong certificate: a row for the empty board, and for every row and every legal move a successor that is listed or has at most eight active vacancies.  Counts: 26,144 rows of rank 0-6 with 260,661 legal successors, 253,333 listed and 7,328 closed |
 | **4x4 census** (Section 6) | `census4.cpp`, `census4-output.txt` | Independent recount of the 4x4 game: 5,820,817 reachable positions, 728,998 symmetry classes, 70,036 open classes; and the mirroring counts 24,708 / 21,080 |

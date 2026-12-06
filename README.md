@@ -42,7 +42,7 @@ what the two proofs need.
   sources of the hand-proved theorems (`theorems/`), the diagnostic reports R01-R06 (`reports/`),
   and the build reports, benchmarks and development scripts of the Lean package.  They are
   preserved at the Git tag `v1.0-artifacts`.
-- `paper/main.tex` is the source of version 1.1-rc3 of the paper.  Its appendices on reproduction
+- `paper/main.tex` is the source of version 1.1-rc4 of the paper.  Its appendices on reproduction
   and on file hashes match tag `v1.1-artifacts`.
 
 ## Verifying the certificates
@@ -169,7 +169,10 @@ Measurements of the build of release v1.1 from a clean state (Lean 4.35.0, Lake 
 | `Strong4`: `s5_main` | 5 s | 404 MB |
 | `Strong4`, total | 9,608 s (2 h 40 min) | 1,127 MB |
 
-The compiled libraries (`lean/.lake/build/lib/lean`) take 423 MB.  `check_axioms.py` reports
+Sizes on disk are in MiB (2^20 bytes): the built `lean/` directory takes 521.3 MiB, of which
+12.1 MiB are Lean sources and 363.3 MiB compiled `.olean` files; the directory
+`lean/.lake/build/lib/lean` (with the intermediate `.ilean` and `.trace` files) takes 403.1 MiB
+(423 MB).  `check_axioms.py` reports
 `[propext, Classical.choice, Quot.sound]` for `nogo4x4_weak_solution`, `nogo4x4_strong_solution` and
 `nogo4x4_strong_move_label`, and `[propext]` for `nogo4x4_empty_eval`.  The token audit finds no
 occurrence outside comments (one in the raw text: the word "axiom" in a comment).  The kernel replay
@@ -219,6 +222,6 @@ The contents of this repository are released under the MIT License (see `LICENSE
 
 AI systems (Codex (GPT-6 Astra), Claude Code (Claude Opus 5.5 and Fable 5.2), Antigravity
 (Gemini 4 Neon) and ChatGPT (GPT-6 Pro)) were used as research, programming, formalisation,
-drafting and review tools, as described in the Acknowledgements of the paper; none of them is an
+drafting and review tools, as described in the Declarations of the paper; none of them is an
 author.  The author directed the work, carried out the final verification and takes full
 responsibility for the entire content.
