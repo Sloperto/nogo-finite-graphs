@@ -1,9 +1,10 @@
 % !TEX program = pdflatex
-% Version 1.1-rc6 -- external review (minor revision): Section 6.2 and Table 2 definitions synchronised with tools/, archival Declarations, Def. 3.13 guard, axiom lists, style pass.
+% Version 1.1-rc7 -- external review (minor revision): Obs. 6.4 templates, locality in Section 7.6, upquote, horizon parameter N, prose tightening.
 \documentclass[11pt,reqno]{amsart}
 
 \usepackage[margin=1in]{geometry}
 \usepackage[T1]{fontenc}
+\usepackage{upquote}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{booktabs}
 \usepackage{array}
@@ -146,12 +147,10 @@ played.  Accordingly NoGo serves as an example of a placement game in~\cite{Brow
 strong placement game in~\cite{FaridiHN2019,FaridiHN2019ejc}, where it is also noted that NoGo is not
 an independence game~\cite{FaridiHN2019ejc}.  Nor is it a conflict placement game in the sense of
 Clow and McKay~\cite[Section~3]{ClowMcKay2026}, who note that in NoGo a move can become illegal once a set of
-at least two earlier moves has been played, while remaining legal after subsets of them.  In a strong placement game the positions that follow a set $F$ of moves from the empty board
-can be described abstractly by the link $\operatorname{link}_\Delta F$ of $F$ in the legal complex
-$\Delta$ of the empty board~\cite{Huntemann2019}.  The reduction of Section~\ref{sec:reduction}
-works instead in an arbitrary valid position, with stones already on the board, and constructs
-from it a local static datum on the remaining active vacancies, in which the stones and the frozen
-vacancies no longer appear.
+at least two earlier moves has been played, while remaining legal after subsets of them.  Huntemann~\cite{Huntemann2019} describes the
+positions reached from the empty board of a strong placement game by links in its legal complex;
+Section~\ref{sec:reduction} compares this with our reduction, which starts from an arbitrary valid
+position.
 
 \emph{Contributions.}
 The value of the $4\times4$ board is therefore neither new nor hard to compute: an exhaustive
@@ -164,10 +163,9 @@ paper contributes:
 \emph{open} positions outside its reach, those with at least nine active vacancies, resist the
 structural properties and feature families tested in Section~\ref{sec:obstructions};
 \item[(c)] certificates of the weak solution ($935$ decision nodes) and of a complete strong solution
-($70{,}036$ symmetry classes together with Theorem~\ref{thm:eight}) of the $4\times4$ board, which are
-one-ply-checkable above the eight-active-vacancy horizon and are checked by separate programs
-sharing no code with the solver (Section~\ref{sec:cert}), and formal proofs of both solutions in
-Lean~4 that are checked by the kernel against a short specification of the rules
+($70{,}036$ symmetry classes together with Theorem~\ref{thm:eight}) of the $4\times4$ board,
+checked by separate verifiers under the restrictions of Section~\ref{ss:principle}, and formal
+proofs of both solutions in Lean~4 against a short specification of the rules
 (Section~\ref{ss:lean}).  The weak certificate confirms the value reported
 in~\cite{Shan2013,DuWM2024}.
 \end{enumerate}
@@ -178,11 +176,11 @@ the empty board or that the numbers of black and white stones are balanced, unle
 otherwise; the $4\times4$ grid appears only in Sections~\ref{sec:obstructions} and~\ref{sec:cert}.
 
 \subsection{Three kinds of results}\label{ss:three-kinds}
-The paper contains statements of three different epistemic kinds.  We separate them by the name of
+We distinguish three classes of statements in this paper.  We separate them by the name of
 the environment in which they are stated.  Most statements of each kind are collected in the
 sections named below; the few computational remarks outside Section~\ref{sec:obstructions}
-(Section~\ref{ss:scope-grids}, Remark~\ref{rem:blocker-scope}, and the local check and the
-comparisons in Sections~\ref{ss:strong} and~\ref{ss:aux}) are likewise diagnostic observations of
+(Section~\ref{ss:scope-grids}, Remark~\ref{rem:blocker-scope}, and the local check, comparisons
+and mutation tests in Sections~\ref{ss:strong} and~\ref{ss:aux}) are likewise diagnostic observations of
 kind~(D).
 
 \begin{description}[leftmargin=1.5em,style=nextline]
@@ -269,24 +267,16 @@ makes mirroring win (Corollary~\ref{cor:cut-axis}), whereas a filled black axis 
 not (Proposition~\ref{prop:odd-axis}).
 
 \subsection{Results of kinds (D) and (C)}
-That the second player wins the $4\times4$ board is known~\cite{Shan2013,DuWM2024}; our own
-exhaustive solver agrees.  On this board the eight-active-vacancy theorem covers $5{,}262{,}976$ of
-the $5{,}820{,}817$ positions reachable from the empty board ($90.4\%$, counted as positions with
-coordinates).  The remaining $557{,}841$ positions, forming $70{,}036$ classes under the symmetries of
-the square, are open positions with at most seven stones.  Section~\ref{sec:obstructions} reports
-why we did not find a short structural rule for them among those we tested: almost all of them have
-no frozen vacancy, do not decompose, are not compressed by the reduction, admit no sound dominance
-relation at the level of legal-move sets, and are not separated by the family of static features
-we tried.
-
-For the open positions we give certificates (Section~\ref{sec:cert}).  Following the usual
+That the second player wins the $4\times4$ board is known~\cite{Shan2013,DuWM2024}, and our own
+exhaustive solver agrees.  Section~\ref{sec:obstructions} measures how much of the board the
+eight-active-vacancy theorem covers and reports why we found no short structural rule for the
+remaining open positions among the families we tested.  Following the usual
 terminology~\cite{Allis1994,vdHerik2002}, a \emph{weak solution} determines the value of the initial
 position together with a winning strategy, and a \emph{strong solution} determines the value of
 every reachable position and the label of every legal move.  Section~\ref{sec:cert} gives
-certificates of both solutions ($935$ White decision nodes and $70{,}036$ symmetry classes), which
-separate verifiers check one ply deep without the solver's value table, re-proves both solutions in
-Lean~4 against the $111$-line specification reproduced in Appendix~\ref{app:spec}, and lists the
-trusted base of each step.
+certificates of both solutions, checked one ply deep by separate verifiers, re-proves both solutions
+in Lean~4 against the $111$-line specification of Appendix~\ref{app:spec}, and lists the trusted
+base of each step.
 
 \subsection{Conventions}
 Colours are $\Bk$ (Black) and $\Wh$ (White); $c$ denotes a colour and $\opp{c}$ the other one.
@@ -652,18 +642,16 @@ it is the game on the link
 \operatorname{link}_\Delta F=\{G\in\Delta:\ F\cap G=\varnothing,\ F\cup G\in\Delta\}
 \]
 of $F$ in the legal complex $\Delta$ of the empty board, whose faces are the legal sets of moves.
-This section differs from that description in three respects.  First, it starts from an arbitrary
-valid position~$P$, with stones, groups and frozen vacancies already present, and assumes neither
-that $P$ is reachable from the empty board nor that the numbers of stones are balanced.  Secondly,
-instead of a subcomplex of the complex of the whole board, it uses a local static datum: the stones,
-groups and frozen vacancies are eliminated, and Theorem~\ref{thm:static} decides the validity of
-every further placement from the datum $\Rp(P,X)$ on the active vacancies $A(P)$ by the conditions
-(V1) and (V2) alone.  Since NoGo is neither an independence game~\cite{FaridiHN2019ejc} nor a
-conflict placement game~\cite{ClowMcKay2026}, pairwise conflicts do not suffice for this: the datum
-needs blockers of all sizes in $\cF_c$ and the connected components of the support graphs.
-Thirdly, Lemma~\ref{lem:real} and Theorem~\ref{thm:abs-real} determine which abstract data arise
-from NoGo positions.  Theorem~\ref{thm:reduction} below shows that positions with isomorphic data
-have identical game trees.
+Our reduction starts instead from an arbitrary valid position~$P$, with stones, groups and frozen
+vacancies already present, and assumes neither that $P$ is reachable nor that the numbers of stones
+are balanced.  It replaces the complex of the whole board by a local static datum on the active
+vacancies: Theorem~\ref{thm:static} decides the validity of every further placement from $\Rp(P,X)$
+by (V1) and (V2) alone, and since NoGo is neither an independence game~\cite{FaridiHN2019ejc} nor a
+conflict placement game~\cite{ClowMcKay2026}, this datum needs blockers of all sizes in $\cF_c$ and
+the connected components of the support graphs.  Lemma~\ref{lem:real} and
+Theorem~\ref{thm:abs-real} determine which abstract data arise from NoGo positions, and
+Theorem~\ref{thm:reduction} below shows that positions with isomorphic data have identical game
+trees.
 
 \begin{remark}[Legality of a single move]\label{rem:single}
 For $C=(\{v\},\varnothing)$ or $(\varnothing,\{v\})$, Theorem~\ref{thm:static} gives, for $v\in A$,
@@ -1030,13 +1018,14 @@ by~\eqref{eq:four}.
 placement.
 \end{proof}
 
-\emph{The horizon as a parameter.}  The bound $n\le8$ enters Lemma~\ref{lem:closure} only
-through~\eqref{eq:four}.  For arbitrary $n$ one still has $|M|\le|O|\le\lceil n/2\rceil$ for every
-pattern, and the same computation shows that every set $A\setminus W$ in the table of
-Lemma~\ref{lem:closure}(2) has at most $\lceil n/2\rceil$ points.  So if $\cB_c$ is replaced by the
-family of blockers of size at most $\lceil n/2\rceil$, Lemma~\ref{lem:closure} holds for $|A|\le n$
-with the same proof, and with it Theorem~\ref{thm:eight} and Corollary~\ref{cor:uniform} below; for
-$n=9$ the threshold is five.  We fix $n=8$ as a balance between the coverage of the $4\times4$ board
+\emph{The horizon as a parameter.}  The bound $|A|\le8$ enters Lemma~\ref{lem:closure} only
+through~\eqref{eq:four}.  For an arbitrary horizon $N\ge4$ one still has
+$|M|\le|O|\le\lceil N/2\rceil$ for every pattern of a state with $|A|\le N$, and the same
+computation shows that every set $A\setminus W$ in the table of Lemma~\ref{lem:closure}(2) has at
+most $\lceil N/2\rceil$ points.  So if $\cB_c$ is replaced by the family of blockers of size at most
+$\lceil N/2\rceil$, Lemma~\ref{lem:closure} holds for $|A|\le N$ with the same proof, and with it
+Theorem~\ref{thm:eight} and Corollary~\ref{cor:uniform} below; for $N=9$ the threshold is five.  We
+fix $N=8$ as a balance between the coverage of the $4\times4$ board
 ($90.4\%$ of the reachable positions, Computational Observation~\ref{obs:coverage}) and the size of
 the signature ($396$ Boolean entries) and of the families ($2{,}123$ patterns).
 
@@ -1120,7 +1109,7 @@ m_k \text{ loses the state } (M,O) \iff (M,O)\in\cL_k .
 This is meaningful because by Corollary~\ref{cor:hist}(4) the value depends only on the pattern.
 $\mathrm{Val}(0)$ holds since no active point remains.  $\mathrm{Val}(1)$ is Lemma~\ref{lem:TL1},
 $\mathrm{Val}(2)$ is Theorem~\ref{thm:shadowcover}(1), and $\mathrm{Val}(3)$ is
-Theorem~\ref{thm:shadowcover}(2) together with $\mathrm{Val}(2)$: at level~$3$ the mover wins if and
+Theorem~\ref{thm:shadowcover}(2) together with~(2): at level~$3$ the mover wins if and
 only if some legal $v$ has $H_{\opp m}(M\cup\{v\})\subseteq O$.
 
 Let $4\le k\le n$ and assume $\mathrm{Val}(k-1)$.  Let $(M,O)\in\cV_k$.  The mover wins if and only
@@ -2036,10 +2025,8 @@ In both cases the lower bound is attained, and by Theorem~\ref{thm:creach} Black
 $\Sigma_z$ alone.
 \end{proof}
 
-Two remarks on the scope of Proposition~\ref{prop:odd-grids}.  First, unlike in
-Example~\ref{ex:3x3}, if both sides are at least~$5$ Black still has legal moves after White's centre
-atari other than the mirror reply, for instance $\Bk\at(2,0)$.  Second, ``smallest'' refers to the minimum over White's choices; the proposition does not say that
-every line of play reaches a mirror blocker so early.  For a shorter side of~$1$ the picture is the opposite, as the following
+Unlike in Example~\ref{ex:3x3}, when both sides are at least~$5$ Black still has legal non-mirror
+moves after White's centre atari, for instance $\Bk\at(2,0)$.  For a shorter side of~$1$ the picture is the opposite, as the following
 corollary shows.
 
 \begin{corollary}[Degree-two bridges]\label{cor:deg2-bridge}
@@ -2236,10 +2223,7 @@ covers both.  The
 half-turn of a grid of odd side fixes only the centre and is covered by
 Section~\ref{ss:centre}.  The reflections of a grid of odd side in a middle line, and the diagonal
 reflections of every square grid, fix a whole line of vertices; these involutions, and positions in
-which fixed vertices are vacant, are covered by Section~\ref{ss:gen-mirror}.  There
-Theorem~\ref{thm:gen-mirror} lists the four ways in which a mirror reply can fail,
-Corollary~\ref{cor:cut-axis} gives a winning case with a vacant axis, and
-Proposition~\ref{prop:odd-axis} shows that a filled black axis does not suffice.
+which fixed vertices are vacant, are covered by Section~\ref{ss:gen-mirror}.
 
 %======================================================================
 \section{Structural obstructions on open \texorpdfstring{$4\times4$}{4x4} boards}\label{sec:obstructions}
@@ -2318,7 +2302,7 @@ Example~\ref{ex:size4}.  Across all $658{,}962$ symmetry classes with $|A|\le8$,
 size four from the signature $\Sig$ yields the same $423{,}938$ signature classes, with no value
 collision.  This concerns only the injectivity of the signature map on the $4\times4$ board; the
 static validity check does need these blockers: omitting blockers of size four from~(V1) in the evaluator of
-Theorem~\ref{thm:eight} misclassifies the root value or a root move label on $186$ symmetry
+Theorem~\ref{thm:eight} (\file{tools/t6check.c}) misclassifies the root value or a root move label on $186$ symmetry
 classes, because a fourth move by one player can fill a four-point blocker.  Blockers of size four
 are therefore needed in~(V1) even on the $4\times4$ board, as well as in the signature on general
 graphs.
@@ -2375,7 +2359,8 @@ blocker monotonicity (Theorem~\ref{thm:blocker})\textsuperscript{c} & residual &
   $2{,}777$ of $69{,}731$ data ($4.0\%$) follow from another one\\
 emptying the winner's blockers (Corollary~\ref{cor:empty}) & residual &
   value preserved for $72.9\%$ of the positions; number of data $-10.8\%$\\
-colour-exchanging involution of the reduction (at most one fixed point) beyond board symmetry &
+colour-exchanging involution of $D(P)$ (at most one fixed point; $\Gamma$ is also preserved on the
+  $16$ positions found) beyond board symmetry &
   residual &
   $16$ positions; none decided by mirroring\\
 sub-configuration templates\textsuperscript{d} & residual, rank $5$--$7$ &
@@ -2437,8 +2422,10 @@ geometric description of them.
 \begin{observation}[Size of a second-player strategy]\label{obs:kernel}
 Taking the positions decided by Theorems~\ref{thm:eight} and~\ref{thm:reach} as leaves, the winning
 strategy for White extracted for the certificate of Section~\ref{sec:cert} has $935$ White decision
-nodes, $720$ of them ($77\%$) at rank~$7$.  Templates with at most five stones in a window of at most
-nine points compress these $720$ decisions to $451$.  A second strategy in the same model
+nodes, $720$ of them ($77\%$) at rank~$7$.  Value-pure templates---each either a set of $2$--$5$
+coloured stones or the full $3$-valued content of a rectangular window of area $3$--$9$---cover
+these $720$ rank-$7$ positions with $451$ templates and singletons ($57$ templates and $394$
+singletons), without prescribing White's winning moves.  A second strategy in the same model
 (\file{extras/weak4/}) has $836$ White decision nodes, namely $3$, $30$,
 $179$ and $624$ at ranks $1$, $3$, $5$ and~$7$.  After White's move, $624$ of them end in a leaf of
 Theorem~\ref{thm:eight} and $11$ in a half-turn mirroring leaf of Theorem~\ref{thm:reach}, and $201$
@@ -2452,8 +2439,8 @@ Within the families we tested, the outcome on open boards is not governed by the
 nor by the $51$ static features of Table~\ref{tab:levers}: a quarter of the pairs of moves with identical legal-move sets for both players
 differ in value.  The endgame tools of Sections~\ref{sec:reduction} and~\ref{sec:endgame} draw their
 strength from frozen vacancies, and $99.6\%$ of the open positions ($555{,}365$ of $557{,}841$;
-$94.0\%$ of all positions of rank at most~$8$) have none.  Blockers are, in three
-quarters of the residual, irrelevant for the winner, so the value is determined largely by the support
+$94.0\%$ of all positions of rank at most~$8$) have none.  Emptying the winner's blockers (and hence, by Theorem~\ref{thm:blocker}, emptying all blockers)
+preserves the winner in $72.9\%$ of the residual, so the value is determined largely by the support
 graphs and safe points, exactly the two-sided part of the data for which no monotonicity holds
 (Remark~\ref{rem:nonmono}).  Sub-configuration templates score several times above the control,
 but their coverage accumulates slowly.
@@ -2468,9 +2455,7 @@ observed that in most positions arising in competitions such walls leave a large
 In the extracted strategy of Computational Observation~\ref{obs:kernel}, $720$ of the $935$ White
 decision nodes occur at rank~$7$, where the open positions have exactly nine active vacancies.  A
 structural rule for these White-to-move positions could shorten this strategy considerably; we have
-none.  These negative results concern the feature families, decompositions and domains of
-Table~\ref{tab:levers}; other choices of strategy, leaf theorems or representation may behave
-differently.
+none.
 
 \subsection{Observations on the \texorpdfstring{$5\times5$}{5x5} board}\label{ss:five}
 
@@ -2533,8 +2518,8 @@ value, a win for the second player, was reported by Shan~\cite{Shan2013}, who ga
 $4\times4$ board the combinatorial game value~$0$, and was obtained by search in later
 work~\cite{DuWM2024,UAlbertaNoGo}.  Whereas the check of a search-based solution such as that of
 checkers~\cite{Schaeffer2007} rests on programs that remain in the trusted base, here the
-certificates are checked by small verifiers sharing no code with the solver
-(Sections~\ref{ss:principle}--\ref{ss:tcb}), and Section~\ref{ss:lean} re-proves both solutions in
+certificates are checked by small verifiers under the restrictions of Section~\ref{ss:principle},
+and Section~\ref{ss:lean} re-proves both solutions in
 Lean~4 with a trusted base that no longer contains these verifiers.
 
 \subsection{The principle}\label{ss:principle}
@@ -2792,13 +2777,12 @@ Remark~\ref{rem:limits}: in the strong solution, all positions outside the file 
 leaf classes rest on it.
 
 \subsection{Formal verification in Lean~4}\label{ss:lean}
-Every check of the verifiers is local: a line is validated from the line itself, its successors one
-ply away, and a leaf computation on at most eight points.  This makes the certificates suitable for
-re-verification inside a proof assistant, and we have carried this out in
-Lean~4~\cite{deMouraUllrich2021}.  This places the formalisation in the paradigm of witness
-checking, in which a witness found by combinatorial search or by a SAT solver is checked in the
-kernel of a proof assistant; here this is done by kernel reduction, without \texttt{native\_decide}.
-The development is in the directory \file{lean/} of the repository.
+Apart from the global completeness enumeration~(S2) of the C verifier, which Lean replaces by the
+local closure condition of Section~\ref{ss:strong}, every check is local: each entry is validated
+from itself, its one-ply successors, and an endgame check on at most eight active points.  We
+accordingly re-verify both certificates in Lean~4~\cite{deMouraUllrich2021} by kernel reduction,
+without \texttt{native\_decide}.  The development is in the directory \file{lean/} of the
+repository.
 
 \emph{Setting and specification.}  The formalisation uses Lean~4.35.0 with Lake~5.0.0 and no external
 packages (in particular, not Mathlib).  All builds ran with \texttt{LEAN\_NUM\_THREADS=1}, one Lean process at a time.  Every board
@@ -2893,7 +2877,7 @@ theorem nogo4x4_strong_move_label {B c p}
 theorem nogo4x4_empty_eval :
     Strong4.evalBoard emptyBoard Color.black = false
 \end{verbatim}
-together with the corollary \texttt{nogo4x4\_weak\_solution\_from\_strong'}, of type
+together with the corollary \texttt{nogo4x4\_weak\_solution\_from\_strong\textquotesingle}, of type
 \texttt{WeakSolution4x4}, which derives the weak solution again from the strong one.
 By \texttt{\#print axioms}, the theorem \texttt{nogo4x4\_empty\_eval} depends on the axiom
 \texttt{propext} alone, and the other three theorems depend on \texttt{propext},
@@ -2933,7 +2917,7 @@ definitions of the bit operations on natural numbers in the Lean core.  The soun
 completeness proofs in \file{NoGo4/} also depend on \texttt{Classical.choice} and
 \texttt{Quot.sound}, and hence so do the four theorems that use them:
 \begin{center}
-\texttt{nogo4x4\_weak\_solution},\quad \texttt{nogo4x4\_weak\_solution\_from\_strong'},\\
+\texttt{nogo4x4\_weak\_solution},\quad \texttt{nogo4x4\_weak\_solution\_from\_strong\textquotesingle},\\
 \texttt{nogo4x4\_strong\_solution},\quad \texttt{nogo4x4\_strong\_move\_label}.
 \end{center}
 This does not reflect any
@@ -2960,8 +2944,8 @@ three standard axioms \texttt{propext}, \texttt{Classical.choice} and \texttt{Qu
 integrity of the compiled environment that Lake assembles from \file{.olean} files.  The last point
 is mitigated by a fresh replay of the whole environment by the same kernel
 (\texttt{lake env leanchecker -{}-fresh}), run in the continuous integration on \file{Weak4} on every
-push and on \file{Strong4} under \texttt{workflow\_dispatch} (run~\texttt{47501247582}, passed in
-$1$ hour $58$ minutes; locally the two replays take about $4$ minutes and $2$ hours $37$ minutes).
+push and on \file{Strong4} under \texttt{workflow\_dispatch} (Certified Claim~\ref{cc:lean-strong};
+locally the two replays take about $4$ minutes and $2$ hours $37$ minutes).
 For \file{Weak4} alone, because of the size of the export and the checking time, the independent
 external Rust typechecker \texttt{nanoda\_bin}~0.4.19 checks the proof term again on every push; this
 check in turn trusts that \texttt{leanexport} translates the compiled declarations, the
@@ -2988,8 +2972,7 @@ $73{,}070$ leaf classes for the strong solution).
 second player wins $4\times4$ NoGo; more ambitiously, a structural description of the values of the
 $557{,}841$ open positions ($70{,}036$ symmetry classes).  In the strategy extracted for
 Computational Observation~\ref{obs:kernel}, most White decision nodes are positions with nine active
-vacancies and White to move, so a theorem about such positions would be a natural first step; other
-strategies or other leaf theorems might shift the difficulty elsewhere.
+vacancies and White to move, so a theorem about such positions would be a natural first step.
 \item \emph{Beyond level three.}  Is there a description of the losing families $\cL_k$, $k\ge4$,
 that is not a transcription of the alternation, in the way the refuge link describes $\cL_2$ and
 $\cL_3$?
@@ -3010,21 +2993,16 @@ mirroring $\Sigma_z$ fails on every odd $m\times n$ board with $m,n\ge3$, and Wh
 mirror blocker at ply~$6$ if the shorter side is~$3$ and at ply~$8$ otherwise.  Nevertheless all three opening
 moves win for Black on $3\times3$~\cite{DuWM2024,UAlbertaNoGo}, and on $5\times5$ all six
 non-isomorphic opening moves, the centre \texttt{c3} included, have been reported by exhaustive
-search to win for Black~\cite{She2013,UAlbertaNoGo}; the $5\times5$ board was also solved
-in~\cite{Cazenave2021}, and a weak solution by search is reported in~\cite{DuWM2024}.  Together with Proposition~\ref{prop:odd-grids}, on
-$5\times5$ Black can win with the centre opening, but must, in some lines, deviate from $\Sigma_z$
-to do so; by Computational Observation~\ref{obs:five-deviation} the deviation can be forced as early
-as Black's fourth move.  Two questions remain.  (a) Can one describe structurally when and how Black must
+search to win for Black~\cite{She2013,UAlbertaNoGo}.  Hence on $5\times5$ the centre opening wins,
+yet Black must deviate from $\Sigma_z$ in some lines, as early as Black's fourth move by
+Computational Observation~\ref{obs:five-deviation}.  Two questions remain.  (a) Can one describe structurally when and how Black must
 deviate from the half-turn mirroring $\Sigma_z$ on $5\times5$, as in Computational
 Observation~\ref{obs:five-deviation}?  (b) More
 generally, for which odd $n\ge7$ is the centre opening a winning first move on the $n\times n$
 board?
-\item \emph{Abstract data.}  Theorem~\ref{thm:abs-real} determines which abstract data of
-Definition~\ref{def:abstract} are data of positions, and Theorem~\ref{thm:ext-mono} compares data
-that differ in support graphs and safe points inside a region on which the opponent can never play,
-provided every part of the region that is joined to the rest already contains a safe point; by
-Example~\ref{ex:boundary-mono} the region need not be separated from the rest.  Can this boundary
-condition be weakened further?  And is there a useful comparison theorem that changes support graphs
+\item \emph{Abstract data.}  Can the boundary condition of Theorem~\ref{thm:ext-mono}, which by
+Example~\ref{ex:boundary-mono} does not require the region to be separated from the rest, be
+weakened further?  And is there a useful comparison theorem that changes support graphs
 or safe points at points on which the opponent may play, in spite of Remark~\ref{rem:nonmono} and
 Example~\ref{ex:real-nonmono}?
 \end{enumerate}
@@ -3036,14 +3014,13 @@ Antigravity (Gemini~4 Neon) as research, programming, formalisation and drafting
 conjectures, counterexamples and examples, to write and review scripts and verifiers, to formalise
 the $4\times4$ solutions in Lean~4, and to draft and edit the manuscript.
 
-\emph{Authorship and verification.}  None of these systems is an author.  The author set the
-direction of the research, orchestrated the work, made the final decision on every result, and
-verified every result before inclusion: the author reviewed every hand proof line
-by line and cross-checked the statements by scripts on finite cases, reproduced the computational
+\emph{Authorship and verification.}  None of these systems is an author.  The author directed the
+research and verified every proof, computation, Lean build and reference before inclusion: the
+author reviewed every hand proof line by line and cross-checked the statements by scripts on finite cases, reproduced the computational
 observations, verified the weak and the strong solution of the $4\times4$ board in the kernel of
 Lean~4 without \texttt{sorry} and without \texttt{native\_decide}, and checked every reference against
 the primary source or the publisher's bibliographic record, secondary citations being marked as such
-in the bibliography.  The author takes full responsibility for the entire content of the paper.
+in the bibliography.  The author takes full responsibility for the paper.
 
 \emph{Funding.}  This work received no external funding.
 
@@ -3156,10 +3133,7 @@ integration workflow \file{.github/workflows/verify.yml} re-runs the hash checks
 both mutation tests and \file{tools/oracle4.c}, and the commands in the first part of the Lean
 block above, from \texttt{lake build} to \texttt{audit\_tokens.py}.  A manual trigger (\texttt{workflow\_dispatch})
 also builds \file{Strong4}, replays it with \texttt{leanchecker}, and checks the axioms of its
-theorems and of the two exclusivity lemmas.  In run~\texttt{47501247582} on
-\texttt{ubuntu-latest} this job passed in $2$ hours $52$ minutes $37$ seconds: $54$ minutes $13$ seconds
-for the build of \file{NoGo4}, \file{Weak4} and \file{Strong4}, and $1$ hour $58$ minutes $14$ seconds
-for \texttt{lake env leanchecker -{}-fresh Strong4}.
+theorems and of the two exclusivity lemmas.
 
 \clearpage
 %======================================================================

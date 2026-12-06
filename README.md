@@ -42,7 +42,7 @@ what the two proofs need.
   sources of the hand-proved theorems (`theorems/`), the diagnostic reports R01-R06 (`reports/`),
   and the build reports, benchmarks and development scripts of the Lean package.  They are
   preserved at the Git tag `v1.0-artifacts`.
-- `paper/main.tex` is the source of version 1.1-rc6 of the paper.  Its appendices on reproduction
+- `paper/main.tex` is the source of version 1.1-rc7 of the paper.  Its appendices on reproduction
   and on file hashes match tag `v1.1-artifacts`.
 
 ## Verifying the certificates
@@ -168,7 +168,7 @@ Measurements of the build of release v1.1 from a clean state (Lean 4.35.0, Lake 
 | `Strong4`: `s3_entries_r7` to `s3_entries_r0` | 1,021 s | 1,127 MiB |
 | `Strong4`: `s4_leaves_01` to `s4_leaves_05`, `s4_leaves_assembly` | 8,394 s | 1,037 MiB |
 | `Strong4`: `s5_main` | 5 s | 404 MiB |
-| `Strong4`, total | 9,608 s (2 h 40 min) | 1,127 MiB |
+| `Strong4`, total | 9,608 s (2 h 40 min; rounded, exact sum 9,607.8 s) | 1,127 MiB |
 
 Memory and sizes on disk are in MiB (2^20 bytes): the built `lean/` directory takes 521.3 MiB, of which
 12.1 MiB are Lean sources and 363.3 MiB compiled `.olean` files; the directory
