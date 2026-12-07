@@ -42,7 +42,7 @@ what the two proofs need.
   sources of the hand-proved theorems (`theorems/`), the diagnostic reports R01-R06 (`reports/`),
   and the build reports, benchmarks and development scripts of the Lean package.  They are
   preserved at the Git tag `v1.0-artifacts`.
-- `paper/main.tex` is the source of version 1.1-rc7 of the paper.  Its appendices on reproduction
+- `paper/main.tex` is the source of version 1.1-rc8 of the paper.  Its appendices on reproduction
   and on file hashes match tag `v1.1-artifacts`.
 
 ## Verifying the certificates
@@ -140,8 +140,9 @@ python check_axioms.py Strong4 nogo4x4_strong_solution nogo4x4_strong_move_label
 - Both take the Lean installation from the environment variable `ELAN_HOME` (default `~/.elan`);
   `build_strong4.sh` takes the Python interpreter from `PYTHON` (default `python3`, then
   `python`).
-- `check_axioms.py` prints Lean's `#check` and `#print axioms` output for the given theorems and
-  fails unless the axioms are among `propext`, `Classical.choice`, `Quot.sound`.
+- `check_axioms.py` prints Lean's `#check` and `#print axioms` output for the given theorems,
+  verifies the pinned types of the seven audited theorems via kernel-checked `example` declarations,
+  and fails unless the axioms are among `propext`, `Classical.choice`, `Quot.sound`.
   `audit_tokens.py` searches the Lean sources for the 12 tokens `sorry`, `admit`, `axiom`,
   `native_decide`, `unsafe`, `implemented_by`, `extern`, `partial`, `trustCompiler`, `ofReduceBool`,
   `skipKernelTC` and `noncomputable` and fails unless there is no occurrence outside comments.
@@ -149,10 +150,10 @@ python check_axioms.py Strong4 nogo4x4_strong_solution nogo4x4_strong_move_label
   included) in the same C++ kernel from scratch, without trusting the compiled `.olean` files.
   Without `--fresh` it replays only the declarations of the named module itself, which for the
   library roots is almost nothing.
-- `check_nanoda.py` exports `nogo4x4_weak_solution` with `leanexport` and verifies the resulting
-  proof term (9,817 declarations) with the independent external Rust typechecker `nanoda_bin`
-  bundled in the Lean 4.35.0 toolchain, permitting only `propext`, `Classical.choice` and
-  `Quot.sound`.
+- `check_nanoda.py` exports `nogo4x4_weak_solution` with `leanexport` (v3.1.0) and verifies the
+  resulting proof term (9,817 declarations, 25.6 MiB) with the independent Rust typechecker
+  `nanoda_bin` (v0.4.19, distributed with the Lean 4.35.0 toolchain), permitting only `propext`,
+  `Classical.choice` and `Quot.sound`.
 - `NoGo4.wins_not_loses` (no position is both won and lost for the player to move) and
   `NoGo4.value_iff` in `NoGo4/StrongSound.lean` justify reading `StrongValueCorrect` as "the value
   function is correct"; `#print axioms` reports that they depend on no axiom.
@@ -190,11 +191,12 @@ occurrence outside comments (one in the raw text: the word "axiom" in a comment)
 - `lean-weak4-and-audit`: `lake build NoGo4 Weak4 NoGo4.StrongSound` with the toolchain of
   `lean/lean-toolchain`, the fresh C++ kernel replay `lake env leanchecker --fresh Weak4`, the
   independent external Rust kernel check `python3 check_nanoda.py` (`nanoda_bin`), the
-  axioms of `nogo4x4_weak_solution` and of `NoGo4.wins_not_loses` and `NoGo4.value_iff`, the token
-  audit (12 tokens), and the size of the specification.
+  pinned-type and axiom checks of `nogo4x4_weak_solution` and of `NoGo4.wins_not_loses` and
+  `NoGo4.value_iff`, the token audit (12 tokens), and the size of the specification.
 - `lean-strong4` (only when started by hand, `workflow_dispatch` with the input `build_strong4`):
-  the full build of `Strong4`, the kernel replay `lake env leanchecker --fresh Strong4`, and the
-  axioms of its theorems and of `NoGo4.wins_not_loses` and `NoGo4.value_iff`.
+  the full build of `Strong4`, the kernel replay `lake env leanchecker --fresh Strong4`, the
+  pinned-type and axiom checks of its theorems and of `NoGo4.wins_not_loses` and `NoGo4.value_iff`,
+  and the 12-token audit (`audit_tokens.py`).
   Run 47501247582 of this job (commit `eeb08ea9601b`, 5 December 2026, `ubuntu-latest`) passed:
   the build took 54 minutes 13 seconds and `lake env leanchecker --fresh Strong4` 1 hour 58 minutes
   14 seconds (2 hours 52 minutes 37 seconds for the whole job).

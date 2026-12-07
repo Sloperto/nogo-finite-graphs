@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """check_axioms.py -- asks Lean for the type and the axioms of the final theorems.
 
-Writes a small Lean file that imports the given module and runs `#check` and `#print axioms` on the
-given theorems, runs it with `lake env lean`, prints Lean's output unchanged, and checks that every
-theorem depends on no axiom outside
+Writes a small Lean file that imports the given module, runs `#check` and `#print axioms` on the
+given theorems, and for the known audited theorems also emits a kernel-checked `example` pinning
+their exact types.  Runs it with `lake env lean`, prints Lean's output unchanged, and checks that
+every theorem has its expected type (when pinned) and depends on no axiom outside
 
     propext, Classical.choice, Quot.sound
 
@@ -20,6 +21,28 @@ import os, re, shutil, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
+EXPECTED_TYPES = {
+    "nogo4x4_weak_solution": "NoGo4.WeakSolution4x4",
+    "nogo4x4_strong_solution": "NoGo4.StrongValueCorrect Strong4.evalBoard",
+    "nogo4x4_strong_move_label": (
+        "forall (B : NoGo4.Board) (c : NoGo4.Color) (p : NoGo4.Pt), "
+        "NoGo4.Reachable B c -> NoGo4.Legal B c p -> "
+        "(Strong4.evalBoard (NoGo4.place B c p) c.opp = false <-> "
+        "NoGo4.Loses (NoGo4.place B c p) c.opp)"
+    ),
+    "nogo4x4_empty_eval": "Strong4.evalBoard NoGo4.emptyBoard NoGo4.Color.black = false",
+    "nogo4x4_weak_solution_from_strong'": "NoGo4.WeakSolution4x4",
+    "NoGo4.wins_not_loses": (
+        "forall (B : NoGo4.Board) (c : NoGo4.Color), "
+        "NoGo4.Wins B c -> NoGo4.Loses B c -> False"
+    ),
+    "NoGo4.value_iff": (
+        "forall (val : NoGo4.Board -> NoGo4.Color -> Bool), "
+        "NoGo4.StrongValueCorrect val -> "
+        "forall (B : NoGo4.Board) (c : NoGo4.Color), "
+        "NoGo4.Reachable B c -> (val B c = true <-> NoGo4.Wins B c)"
+    ),
+}
 
 
 def main():
@@ -30,7 +53,13 @@ def main():
     elan_bin = os.path.join(env.get("ELAN_HOME", os.path.join(os.path.expanduser("~"), ".elan")), "bin")
     if os.path.isdir(elan_bin):
         env["PATH"] = elan_bin + os.pathsep + env.get("PATH", "")
-    src = "import %s\n" % module + "".join("#check @%s\n#print axioms %s\n" % (t, t) for t in theorems)
+    lines = ["import %s\n" % module]
+    for t in theorems:
+        lines.append("#check @%s\n" % t)
+        if t in EXPECTED_TYPES:
+            lines.append("example : %s := @%s\n" % (EXPECTED_TYPES[t], t))
+        lines.append("#print axioms %s\n" % t)
+    src = "".join(lines)
     fd, path = tempfile.mkstemp(suffix=".lean", prefix="check_axioms_")
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
@@ -60,7 +89,8 @@ def main():
         if extra:
             print("FAIL %s: depends on %s" % (t, ", ".join(extra))); ok = False
         else:
-            print("ok   %s: axioms %s" % (t, "[" + ", ".join(sorted(used)) + "]"))
+            note = " (type pinned)" if t in EXPECTED_TYPES else ""
+            print("ok   %s: axioms %s%s" % (t, "[" + ", ".join(sorted(used)) + "]", note))
     for bad in ("sorryAx", "ofReduceBool", "trustCompiler"):
         if bad in out:
             print("FAIL: Lean's output mentions %s" % bad); ok = False

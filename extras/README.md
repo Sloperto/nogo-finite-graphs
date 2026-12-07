@@ -2,7 +2,15 @@
 
 Separate programs and data behind a few later statements of the paper.  They were written during a
 separate AI-assisted review session on an earlier draft (manuscript version 0.7), and the notes
-in this directory cite the numbering of that draft.  The files are kept as they were written.
+in this directory cite the numbering of that draft.  The files are kept as they were written; the
+correspondence between the v0.7 references appearing in the `.txt` notes and release v1.1 is:
+
+| Note file | Reference in v0.7 note | Release v1.1 equivalent |
+|---|---|---|
+| `5x5-README.txt` | Proposition 5.15; open question (5a) | Proposition 5.15; Open Problem 5(a) and Computational Observation 6.6 |
+| `rank-five-notes.txt` | Section 8(4); Remark 2.11 | Open Problem 4 and Computational Observation 6.5; Remark 2.11 |
+| `coverage4-notes.txt` | Section 7.3 (S2); Corollary 2.4(3); Remark 2.11; Claim; Proposition 7.3 | Section 7.3 (S2); Corollary 2.4(3); Remark 2.11; Lemma 7.3; Proposition 7.4 |
+| `weak4/README.txt` | Section 7.2; Definition 3.9; Corollary 3.15 | Section 7.2 and Computational Observation 6.4; Definition 3.9; Corollary 3.15 |
 
 Nothing here is part of the certified claims.  The verifiers in `certificates/` and the Lean proofs
 in `lean/` read none of these files, and the hashes in the root `README.md` do not cover them.
