@@ -2,9 +2,10 @@
 """check_axioms.py -- asks Lean for the type and the axioms of the final theorems.
 
 Writes a small Lean file that imports the given module, runs `#check` and `#print axioms` on the
-given theorems, and for the known audited theorems also emits a kernel-checked `example` pinning
-their exact types.  Runs it with `lake env lean`, prints Lean's output unchanged, and checks that
-every theorem has its expected type (when pinned) and depends on no axiom outside
+given theorems, and emits a kernel-checked `example` pinning the expected type of every audited
+theorem (by default, unrecognized theorem names fail unless `--allow-unpinned` is passed).  Runs it
+with `lake env lean`, prints Lean's output unchanged, and checks that every theorem has its pinned
+type and depends on no axiom outside
 
     propext, Classical.choice, Quot.sound
 
@@ -46,9 +47,18 @@ EXPECTED_TYPES = {
 
 
 def main():
-    if len(sys.argv) < 3:
+    args = sys.argv[1:]
+    allow_unpinned = False
+    if "--allow-unpinned" in args:
+        allow_unpinned = True
+        args = [a for a in args if a != "--allow-unpinned"]
+    if len(args) < 2:
         print(__doc__); return 2
-    module, theorems = sys.argv[1], sys.argv[2:]
+    module, theorems = args[0], args[1:]
+    unpinned = [t for t in theorems if t not in EXPECTED_TYPES]
+    if unpinned and not allow_unpinned:
+        print("FAIL: unpinned theorem name(s): %s (add to EXPECTED_TYPES or pass --allow-unpinned)" % ", ".join(unpinned))
+        return 1
     env = dict(os.environ)
     elan_bin = os.path.join(env.get("ELAN_HOME", os.path.join(os.path.expanduser("~"), ".elan")), "bin")
     if os.path.isdir(elan_bin):

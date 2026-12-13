@@ -34,20 +34,24 @@ what the two proofs need.
 - Up to tag `v1.0.1` the comments of the sources, the `README.md` files of the subdirectories and
   the headers of the certificates were in Korean.  They were translated for v1.1.  No statement
   checked by a verifier or by Lean changed: the data lines of both certificates are byte for byte
-  those of v1.0, and in the Lean sources only comments changed.  The four hashed files did change
-  (comment lines, messages, and in `verify_strong4.c` one defensive bounds check and one
-  initialisation that silences a compiler warning), so their hashes
-  differ from those of v1.0; the hashes of v1.1 are listed below.
+  those of v1.0, and in the Lean sources only comments changed.  The certificate and verifier files
+  changed relative to v1.0 (comment lines, messages, compiler-warning fixes, and the verifier
+  parser hardening on `main`), so their hashes differ from those of v1.0; the current SHA-256 hashes
+  of the certificates, verifiers and Lean specification files are listed below.
 - The working documents of the project, which are in Korean, are not part of v1.1: the working
   sources of the hand-proved theorems (`theorems/`), the diagnostic reports R01-R06 (`reports/`),
   and the build reports, benchmarks and development scripts of the Lean package.  They are
   preserved at the Git tag `v1.0-artifacts`.
-- `paper/main.tex` is the source of version 1.1-rc8 of the paper.  Its appendices on reproduction
-  and on file hashes match tag `v1.1-artifacts`.
+- `paper/main.tex` is the source of version 1.1-rc9 of the paper.  Both plain-text certificates
+  (`certificate.txt`) and all 676 `.lean` source files are byte for byte those of tag
+  `v1.1-artifacts` (commit `0ad711e397a1`); the hardened verifiers (`verify_weak4.py`,
+  `verify_strong4.c`), expanded mutation tests, documentation, CI workflow and Lean audit scripts
+  are maintained on `main` at the commit of this release (Appendix A of the paper).
 
 ## Verifying the certificates
 
-The verifiers need a Python 3 interpreter and a C99 compiler, and nothing else.
+The verifiers need a Python 3 interpreter and a C99 compiler with at least 32-bit `int`, and
+nothing else.
 
 ```
 cd certificates/weak4_white_win
@@ -70,16 +74,18 @@ reproduce the certificates byte for byte.
 
 ### File hashes (SHA-256), release v1.1
 
-These are the certificates and verifiers of the certified claims of the paper.  They use LF line
-endings.  `.gitattributes` disables line-ending conversion for the whole repository, so that a
-checkout on any system has exactly these bytes.
+These are the certificates, hardened verifiers and Lean specification files of the certified claims
+of the paper.  They use LF line endings.  `.gitattributes` disables line-ending conversion for the
+whole repository, so that a checkout on any system has exactly these bytes.
 
 | File | Lines | SHA-256 |
 |---|---:|---|
 | `certificates/weak4_white_win/certificate.txt` | 943 | `45f6229a975e9b477b2727b000e33a91e7340ea1dc7b8a4ae14fe56b0a99e073` |
-| `certificates/weak4_white_win/verify_weak4.py` | 404 | `44413ad780f2297e409f35c41e067de2359019964cf6ccffa50e87bae040ed09` |
+| `certificates/weak4_white_win/verify_weak4.py` | 423 | `cce8f41199736008390123abe866f1fe0ce0631c1c0342ee1cbe1050277d467c` |
 | `certificates/strong4_full/certificate.txt` | 70,040 | `56d8b51259add5b58aa99d026132417ea80b6d011dda89316d973a2f52edf370` |
-| `certificates/strong4_full/verify_strong4.c` | 448 | `759645ea7fdcb54f9726ec11e8183998ab1b70dc64de5af34412a51b354b3d6b` |
+| `certificates/strong4_full/verify_strong4.c` | 467 | `23733d76ac191b820815dfa40e1c8d892f8dee3268c48dbf41984d3c97becb84` |
+| `lean/NoGo4/Spec.lean` | 85 | `5d94c6790066ec51f0fe3ea5e60fcb7887a15487c5e7627ed343ad6d50d420c9` |
+| `lean/NoGo4/StrongSpec.lean` | 26 | `198ec84a5caa6677fe898693a904fa3f080a1c2526e1664401b4b4da6523dbe3` |
 
 The weak certificate has 8 comment lines and 935 data lines, the strong certificate 4 comment lines
 and 70,036 data lines.
@@ -141,13 +147,17 @@ python check_axioms.py Strong4 nogo4x4_strong_solution nogo4x4_strong_move_label
   `build_strong4.sh` takes the Python interpreter from `PYTHON` (default `python3`, then
   `python`).
 - `check_axioms.py` prints Lean's `#check` and `#print axioms` output for the given theorems,
-  verifies the pinned types of the seven audited theorems via kernel-checked `example` declarations,
+  verifies the pinned types of the seven audited theorems via kernel-checked `example` declarations
+  (failing by default on unrecognised theorem names unless `--allow-unpinned` is passed),
   and fails unless the axioms are among `propext`, `Classical.choice`, `Quot.sound`.
-  `audit_tokens.py` searches the Lean sources for the 12 tokens `sorry`, `admit`, `axiom`,
-  `native_decide`, `unsafe`, `implemented_by`, `extern`, `partial`, `trustCompiler`, `ofReduceBool`,
-  `skipKernelTC` and `noncomputable` and fails unless there is no occurrence outside comments.
-- `lake env leanchecker --fresh MODULE` replays the whole environment of `MODULE` (Lean core
-  included) in the same C++ kernel from scratch, without trusting the compiled `.olean` files.
+  `audit_tokens.py` is a literal source scan across the Lean files for the 13 tokens `sorry`,
+  `sorryAx`, `admit`, `axiom`, `native_decide`, `unsafe`, `implemented_by`, `extern`, `partial`,
+  `trustCompiler`, `ofReduceBool`, `skipKernelTC` and `noncomputable`, complementing `#print axioms`
+  and failing unless there is no occurrence outside comments.
+- `lake env leanchecker --fresh MODULE` replays eligible declarations from the imported environment
+  of `MODULE` (Lean core included) in a fresh instance of the same C++ kernel without trusting the
+  compiled `.olean` files (it skips `unsafe` and `partial` constants and admits axioms as axioms,
+  while `audit_tokens.py` confirms none of these appears in the project sources).
   Without `--fresh` it replays only the declarations of the named module itself, which for the
   library roots is almost nothing.
 - `check_nanoda.py` exports `nogo4x4_weak_solution` with `leanexport` (v3.1.0) and verifies the
@@ -185,18 +195,20 @@ occurrence outside comments (one in the raw text: the word "axiom" in a comment)
 
 `.github/workflows/verify.yml` runs on every push to `main` and on pull requests.
 
-- `certificates-and-hygiene`: no Hangul in tracked files; the four hashes and line counts above;
-  both verifiers and both mutation tests; `verify_strong4.c` and `tools/oracle4.c` compile without
-  warnings; the solver's result for the empty board.
+- `certificates-and-hygiene`: no Hangul in tracked files; the six SHA-256 hashes and line counts
+  above; both verifiers and all 38 mutation tests (14 weak, 24 strong); regeneration of `Weak4/`
+  and `Strong4/` from the certificates with a clean-tree check; `verify_strong4.c` and
+  `tools/oracle4.c` compile without warnings; the solver's result for the empty board.
 - `lean-weak4-and-audit`: `lake build NoGo4 Weak4 NoGo4.StrongSound` with the toolchain of
-  `lean/lean-toolchain`, the fresh C++ kernel replay `lake env leanchecker --fresh Weak4`, the
-  independent external Rust kernel check `python3 check_nanoda.py` (`nanoda_bin`), the
-  pinned-type and axiom checks of `nogo4x4_weak_solution` and of `NoGo4.wins_not_loses` and
-  `NoGo4.value_iff`, the token audit (12 tokens), and the size of the specification.
+  `lean/lean-toolchain` (logging tool versions and binary SHA-256 digests), the fresh C++ kernel
+  replay `lake env leanchecker --fresh Weak4`, the independent external Rust kernel check
+  `python3 check_nanoda.py` (`nanoda_bin`), the pinned-type and axiom checks of
+  `nogo4x4_weak_solution` and of `NoGo4.wins_not_loses` and `NoGo4.value_iff`, the 13-token audit,
+  and the SHA-256 hashes and line counts of the specification files.
 - `lean-strong4` (only when started by hand, `workflow_dispatch` with the input `build_strong4`):
   the full build of `Strong4`, the kernel replay `lake env leanchecker --fresh Strong4`, the
   pinned-type and axiom checks of its theorems and of `NoGo4.wins_not_loses` and `NoGo4.value_iff`,
-  and the 12-token audit (`audit_tokens.py`).
+  and the 13-token audit (`audit_tokens.py`).
   Run 47501247582 of this job (commit `eeb08ea9601b`, 5 December 2026, `ubuntu-latest`) passed:
   the build took 54 minutes 13 seconds and `lake env leanchecker --fresh Strong4` 1 hour 58 minutes
   14 seconds (2 hours 52 minutes 37 seconds for the whole job).
@@ -224,8 +236,8 @@ the compiled `verify_strong4` next to it.
 
 The contents of this repository are released under the MIT License (see `LICENSE`).
 
-AI systems (Codex (GPT-6 Astra), Claude Code (Claude Opus 5.5 and Fable 5.2), Antigravity
-(Gemini 4 Neon) and ChatGPT (GPT-6 Pro)) were used as research, programming, formalisation,
-drafting and review tools, as described in the Declarations of the paper; none of them is an
-author.  The author directed the work, carried out the final verification and takes full
+AI systems (Codex (GPT-6 Astra and GPT-6.3 Astra), Claude Code (Claude Opus 5.5 and Fable 5.2),
+Antigravity (Gemini 4 Neon) and ChatGPT (GPT-6 Pro)) were used as research, programming,
+formalisation, drafting and review tools, as described in the Declarations of the paper; none of
+them is an author.  The author directed the work, carried out the final verification and takes full
 responsibility for the entire content.

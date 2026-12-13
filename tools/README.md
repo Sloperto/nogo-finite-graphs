@@ -52,6 +52,42 @@ Most scripts below expect these tables in a directory `data/` at the root of the
 | `r06_templates.py` | Partial-placement templates on the residual positions of rank 5-7: purity, greedy cover, control with shuffled values |
 | `r06_kernel_nodes.py`, `r06_kernel.py` | Rank-7 White decision positions of the strategy DAG and their compression by T8 and templates |
 
+## Reproducing Section 6 (Table 2 and Observations 6.1-6.4)
+
+Run the commands below from `tools/` after generating `../data/values_3pow16.bin`,
+`../data/orbits_all.bin` and `../data/orbits_rank_le8.bin` with `oracle4` (see above).  Python
+scripts use Python 3 with the standard library, except `r05_features.py` (requires `numpy`) and
+`r05_trees.py` (requires `numpy` and `scikit-learn`).
+
+```
+# Table 1, Obs. 6.1, Table 2 rows 1-4 (frozen vacancies, liberty-set splits, terminals, R+ quotient)
+python diag_lowrank.py
+python r04_split.py                     # Table 2 row 2 (blocker-based splits: 852 / 1,339,905)
+python r04_dominance.py                 # Table 2 rows 5-7 (isomorphic moves, dominance, equal legal sets)
+python probe_sufficient.py              # Table 2 row 8 (27 one-sided counting candidates; 8,600/937 ceiling)
+python r05_features.py && python r05_trees.py   # Table 2 row 9 (rank-8 51-feature decision trees)
+
+# Table 2 rows 10-13 and Obs. 6.4 (compile r06solve in tools/ first; run in dependency order)
+gcc -O2 -Wall -Wextra -o r06solve r06solve.c
+python check_rplus.py                   # Obs. 6.2 (R+ quotient on all 728,998 orbits)
+python check_sig8.py                    # Obs. 6.2 (Sigma8+ 4-cutoff vs 3-cutoff: 423,938 classes)
+gcc -O2 -Wall -Wextra -o t6check t6check.c
+python mk4x4.py | ./t6check 1           # Obs. 6.2 (658,962 classes; mutant 1 gives 186 root failures)
+python r06_classes.py                   # writes ../data/r06_classes.pkl (prerequisite for poset/sym/templates)
+python r06_poset.py                     # Table 2 rows 10-11 (reads ../data/r06_solve_4x4.out from r06solve; see v1.0-artifacts R06 report)
+python r06_sym.py                       # Table 2 row 12 (search cap=200; max 3 candidates observed)
+python r06_templates.py                 # Table 2 row 13 (single within-rank random shuffle control)
+python r06_kernel_nodes.py && python r06_kernel.py   # Obs. 6.4 (720 rank-7 nodes -> 57 templates + 394 singletons)
+
+# Obs. 6.2 blocker-monotonicity trials (8,388,728 total = 513,180 natural + 7,875,548 synthetic)
+# Pass numeric 3 to r06solve on the 4x4, general and big inputs (see v1.0-artifacts R06 report).
+# Obs. 6.3 mirroring counts and horizon-9 policies:
+python probe_mirror.py
+python mirror_symmetric.py
+python check_mirror_lemma.py
+python r04_pairing.py                   # 195 / 137 distinct (board, last move) exception orbits
+```
+
 ## Relation to the certificates
 
 - `certificates/weak4_white_win/gen_weak4.py` (certificate generator) uses `r05_kernel_mirror.py`,

@@ -92,7 +92,10 @@ def legal_moves(bm, wm, colour):
 
 # ------------------------------------------------------------------ notation and D8 symmetry
 def sq(p): return "abcd"[p % 4] + str(p // 4 + 1)
-def unsq(s): return "abcd".index(s[0]) + 4 * (int(s[1]) - 1)
+def unsq(s):
+    if len(s) != 2 or s[0] not in "abcd" or s[1] not in "1234":
+        raise ValueError("bad coordinate: " + s)
+    return "abcd".index(s[0]) + 4 * (ord(s[1]) - ord("1"))
 
 
 def show(bm, wm):
@@ -185,7 +188,8 @@ def t6_mover_loses(sig):
     S, B, T = sig.S, sig.B, sig.T
 
     def hit(c, W):                                # hit_c(W): every false record of colour c meets W
-        assert popcount(full & ~W) <= 4           # T6.1(a): B_c decides this only when the complement has at most 4 points
+        if popcount(full & ~W) > 4:               # T6.1(a): B_c decides this only when the complement has at most 4 points
+            raise RuntimeError("hit precondition violated: complement has > 4 points")
         return all(rec & W for rec in B[c])
 
     def components(c, C):
@@ -268,8 +272,8 @@ SIGMAS = {"rot180": [15 - p for p in range(N)],
           "LR": [(p // 4) * 4 + 3 - p % 4 for p in range(N)],
           "UD": [(3 - p // 4) * 4 + p % 4 for p in range(N)]}
 for _name, _s in SIGMAS.items():                  # check: a fixed-point-free involutive automorphism
-    assert all(_s[_s[p]] == p and _s[p] != p for p in range(N)), _name
-    assert all(image(_s, NB[p]) == NB[_s[p]] for p in range(N)), _name
+    if not all(_s[_s[p]] == p and _s[p] != p for p in range(N)): raise RuntimeError("bad involution: " + _name)
+    if not all(image(_s, NB[p]) == NB[_s[p]] for p in range(N)): raise RuntimeError("not an automorphism: " + _name)
 
 
 def t52_mirror_wins(bm, wm, name):
@@ -300,20 +304,29 @@ def main():
         errors.append(msg)
         if len(errors) <= 20: print("error:", msg)
 
-    for ln, line in enumerate(open(path, encoding="utf-8"), 1):
-        line = line.strip()
-        if not line or line.startswith("#"): continue
-        try:
-            head, tail = line.split("|")
-            name, rk, board, arrow, mv = head.split()
-            if arrow != "->" or rk[0] != "r": raise ValueError("format")
-            bm, wm = parse_board(board)
-            nodes[name] = dict(rank=int(rk[1:]), bm=bm, wm=wm, move=unsq(mv), tail=tail.split(), line=ln)
-        except Exception as e:
-            err("line %d: cannot be read (%s)" % (ln, e)); continue
-        if name in by_board.values(): err("line %d: duplicate node name %s" % (ln, name))
-        if (bm, wm) in by_board: err("line %d: the same board occurs twice" % ln)
-        by_board[(bm, wm)] = name
+    with open(path, encoding="utf-8") as f:
+        for ln, raw_line in enumerate(f, 1):
+            if "\x00" in raw_line:
+                err("line %d: embedded NUL byte" % ln); continue
+            line = raw_line.strip()
+            if not line or line.startswith("#"): continue
+            try:
+                head, tail = line.split("|")
+                name, rk, board, arrow, mv = head.split()
+                if arrow != "->" or len(rk) < 2 or rk[0] != "r" or not rk[1:].isdigit():
+                    raise ValueError("format")
+                bm, wm = parse_board(board)
+                rk_val, mv_val = int(rk[1:]), unsq(mv)
+            except Exception as e:
+                err("line %d: cannot be read (%s)" % (ln, e)); continue
+            if name == "T6" or name.startswith("T5.2:"):
+                err("line %d: reserved node name %s" % (ln, name)); continue
+            if name in nodes:
+                err("line %d: duplicate node name %s" % (ln, name)); continue
+            if (bm, wm) in by_board:
+                err("line %d: the same board occurs twice" % ln); continue
+            nodes[name] = dict(rank=rk_val, bm=bm, wm=wm, move=mv_val, tail=tail.split(), line=ln)
+            by_board[(bm, wm)] = name
 
     stat = dict(nodes=len(nodes), by_rank={}, closed_by_T6_after_white_move=0, closed_by_T52_after_white_move=0,
                 expanded=0, reply_edges_to_node=0, reply_edges_to_T6=0, t6_evaluations=0, t52_evaluations=0)
@@ -363,10 +376,16 @@ def main():
             stat["expanded"] += 1
             listed = {}
             for item in tail:
+                parts = item.split(">")
+                if len(parts) != 2 or not parts[1] or parts[1].startswith("T5.2:"):
+                    err(where + ": cannot read the reply item '%s'" % item); continue
                 try:
-                    s, target = item.split(">"); listed[unsq(s)] = target
+                    q_idx = unsq(parts[0])
                 except Exception:
-                    err(where + ": cannot read the reply item '%s'" % item)
+                    err(where + ": cannot read the reply item '%s'" % item); continue
+                if q_idx in listed:
+                    err(where + ": duplicate Black reply %s" % sq(q_idx)); continue
+                listed[q_idx] = parts[1]
             replies = legal_moves(qb, qw, BLACK)
             if set(listed) != set(replies):
                 err(where + ": the list of Black replies differs from the set of legal moves (certificate %s / actual %s)" %

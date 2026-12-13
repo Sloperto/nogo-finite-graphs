@@ -24,7 +24,7 @@ proves the same statement formally.
 | `verify_output.txt` | Output of the verifier |
 | `gen_weak4.py` | Generator (uses the solver's tables and `tools/`); not part of the verification |
 | `selftest_against_oracle.py`, `selftest.log` | Comparison of the verifier's implementation of the two leaf rules with the solver's table |
-| `mutation_test.py`, `mutation_output.txt` | Mutation test: ten altered certificates, each of which the verifier must reject |
+| `mutation_test.py`, `mutation_output.txt` | Mutation test: fourteen altered certificates, each of which the verifier must reject |
 
 ## Certificate format
 
@@ -54,10 +54,11 @@ A line reads `name rank board -> White's move | continuation`.
 
 1. **Root.** After every legal first move of Black on the empty board, the position is a rank-1
    node of the certificate.
-2. **Every node.** The board is valid, White is to move, and the board is the representative of its
-   class.  White's move is legal.  The list of replies is exactly the set of Black's legal moves.
-   The board after each reply equals, up to symmetry, the board of the target node, or is a `T6`
-   leaf.
+2. **Every node.** The line has no embedded NUL byte; node names and boards are unique; coordinates
+   are exact two-character names `a1`-`d4`; the board is valid, White is to move, and the board is
+   the representative of its class.  White's move is legal.  The list of replies has no duplicate
+   keys and equals the set of Black's legal moves.  The board after each reply equals, up to
+   symmetry, the board of the target node, or is a `T6` leaf.
 3. **Acyclicity.** Along every edge from node to node the rank grows by exactly 2.
 4. **Leaves.** For `T6` the verifier builds the signature of the position and evaluates the losing
    patterns level by level, after checking that there are at most eight active vacancies.  For
@@ -91,10 +92,11 @@ when there is no error.
 
 ## Auxiliary checks
 
-- **Mutation test** (`python mutation_test.py`, no solver table needed): ten certificates, each
+- **Mutation test** (`python mutation_test.py`, no solver table needed): fourteen certificates, each
   altered in one place (a losing move, a move on an occupied point, a deleted node, an omitted
-  reply, a swapped target, false leaf claims, a deleted root child, an altered rank), are all
-  rejected.
+  reply, a swapped target, false leaf claims, a deleted root child, an altered rank, a malformed
+  coordinate suffix, a conflicting duplicate reply key, a duplicate node name, and an embedded NUL
+  byte), are all rejected.
 - **Comparison with the solver** (`python selftest_against_oracle.py 12`, needs the solver's
   tables): on 54,932 reachable positions with at most eight active vacancies (one symmetry class
   in twelve) the `T6` value agrees with the table in every case; of 137 antisymmetric positions,

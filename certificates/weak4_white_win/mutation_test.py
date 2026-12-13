@@ -53,4 +53,14 @@ m = lines[:]; m[i] = lines[i].split("|")[0] + "| T5.2:rot180"; ok &= run(m, "8 c
 m = lines[:]; del m[body[0]]; ok &= run(m, "9 rank-1 node deleted")
 # 10. tamper with a rank label
 m = lines[:]; m[body[40]] = lines[body[40]].replace(" r5 ", " r3 ", 1) if " r5 " in lines[body[40]] else lines[body[40]].replace(" r3 ", " r5 ", 1); ok &= run(m, "10 rank label altered")
+# 11. malformed coordinate suffix (d4BAD)
+i0 = body[0]; name0, r0, b0, mv0, tail0 = fields(i0)
+m = lines[:]; m[i0] = lines[i0].replace("-> " + mv0 + " |", "-> " + mv0 + "BAD |", 1); ok &= run(m, "11 malformed coordinate suffix (" + name0 + ")")
+# 12. conflicting duplicate Black reply key (b1>NO_SUCH_NODE b1>N...)
+rep0 = tail0[0]; sq0 = rep0.split(">")[0]
+m = lines[:]; m[i0] = lines[i0].replace("| " + rep0, "| " + sq0 + ">NO_SUCH_NODE " + rep0, 1); ok &= run(m, "12 conflicting duplicate reply (" + name0 + ")")
+# 13. duplicate node name with a different board
+m = lines[:]; m.append(lines[body[1]].replace(fields(body[1])[0], name0, 1)); ok &= run(m, "13 duplicate node name (" + name0 + ")")
+# 14. embedded NUL byte
+m = lines[:]; m[i0] = lines[i0] + "\x00BAD"; ok &= run(m, "14 embedded NUL byte (" + name0 + ")")
 print("all mutations rejected:", ok)

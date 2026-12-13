@@ -19,13 +19,15 @@ cert = {}
 for i in body:
     r, b, kind, mv = fields(i); cert[V.parse_board(b)] = (kind, i)
 
-def run(mut, label):
-    f = tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False, encoding="utf-8", newline="\n"); f.write("\n".join(mut) + "\n"); f.close()
+def run_bytes(data, label):
+    f = tempfile.NamedTemporaryFile("wb", suffix=".txt", delete=False); f.write(data); f.close()
     r = subprocess.run([EXE, f.name], capture_output=True, text=True)
     os.unlink(f.name)
     first = next((l for l in r.stdout.split("\n") if l.startswith("ERROR")), "")
     print("%-50s -> %s | %s" % (label, "rejected" if r.returncode == 1 else "ACCEPTED(!)", first[:120]), flush=True)
     return r.returncode == 1
+def run(mut, label):
+    return run_bytes(("\n".join(mut) + "\n").encode("utf-8"), label)
 def child(bm, wm, r, p): return (bm | 1 << p, wm) if r % 2 == 0 else (bm, wm | 1 << p)
 def line_of(r, bm, wm, tail): return "%d %s -> %s" % (r, V.show(bm, wm), tail)
 ok = True
@@ -92,4 +94,13 @@ for bad, label in ((lines[i][:-2] + "e5", "16 coordinate e5"), (lines[i][:-1], "
     m = lines[:]; m[i] = bad; ok &= run(m, label)
 # 20. rank digit altered
 i = body[5000]; m = lines[:]; m[i] = str((int(lines[i][0]) + 1) % 8) + lines[i][1:]; ok &= run(m, "20 wrong rank digit")
+# 21. root entry embedded after 255 bytes of a '#' comment line
+iroot = next(i for i in body if fields(i)[0] == 0)
+m = lines[:]; m[iroot] = "#" + "x" * 254 + lines[iroot]; ok &= run(m, "21 root embedded in overlong comment")
+# 22. embedded NUL followed by garbage suffix on an entry line
+m = lines[:]; m[body[1]] = lines[body[1]] + "\x00BAD"; ok &= run(m, "22 embedded NUL suffix on entry line")
+# 23. overlong entry line (> 255 bytes)
+m = lines[:]; m[body[1]] = lines[body[1]] + " " * 240; ok &= run(m, "23 overlong entry line (> 255 bytes)")
+# 24. malformed final line without trailing newline
+ok &= run_bytes(("\n".join(lines) + "\nMALFORMED_EOF").encode("utf-8"), "24 malformed unterminated final line")
 print("all mutations rejected:", ok)

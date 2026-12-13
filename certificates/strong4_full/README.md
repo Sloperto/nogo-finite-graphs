@@ -25,7 +25,7 @@ the Lean 4 development in `lean/` proves the same statement formally.
 | `verify_output.txt` | Output of the verifier |
 | `gen_strong4.py` | Generator (uses the solver's tables); not part of the verification |
 | `selftest_t6.c`, `selftest.log` | Comparison of the verifier's implementation of the strong rule with the solver's table |
-| `mutation_test.py`, `mutation_output.txt` | Mutation test: twenty altered certificates, each of which the verifier must reject |
+| `mutation_test.py`, `mutation_output.txt` | Mutation test: twenty-four altered certificates, each of which the verifier must reject |
 
 ## Certificate format
 
@@ -49,8 +49,11 @@ the Lean 4 development in `lean/` proves the same statement formally.
 
 ## What the verifier checks
 
-1. **Strict parsing.** The length of every line and every character position; coordinates are the
-   two-character names `a1`-`d4`; a board that occurs twice is rejected.
+1. **Strict parsing.** A byte-counted physical-line reader rejects embedded NUL bytes and overlong
+   entry lines, consumes comment lines atomically, and handles an unterminated final line
+   explicitly; coordinates are exact two-character names `a1`-`d4`; a board that occurs twice is
+   rejected.  The C source checks at compile time that `int` is at least 32 bits wide and caps
+   physical input lines at 10,000,000.
 2. **Completeness.** The verifier enumerates, by legal moves from the empty board, all class
    representatives up to rank 7.  Every one of them with at least nine active vacancies must be in
    the certificate, and every board of the certificate must occur in the enumeration.  The
@@ -104,9 +107,11 @@ agreement with `../weak4_white_win/`.
 ## Auxiliary checks
 
 - **Mutation test** (`python mutation_test.py`, no solver table needed; expects the compiled
-  `verify_strong4` in this directory): twenty certificates, each altered in one place (losing
+  `verify_strong4` in this directory): twenty-four certificates, each altered in one place (losing
   moves, flipped values, deleted lines, invalid, unbalanced, non-representative or closed boards,
-  duplicates, malformed lines, a wrong rank), are all rejected.
+  duplicates, malformed lines, a wrong rank, a root entry embedded in an overlong comment, an
+  embedded NUL suffix, an overlong entry line, and a malformed unterminated final line), are all
+  rejected.
 - **Comparison with the solver** (`selftest_t6.c`, which includes `verify_strong4.c`; needs the
   solver's tables): on all 658,962 symmetry classes of reachable positions with at most eight
   active vacancies, the value computed by the verifier's implementation of the strong rule agrees

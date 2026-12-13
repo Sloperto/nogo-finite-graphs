@@ -34,12 +34,18 @@
  * Usage: verify_strong4 [certificate.txt]
  * (With VERIFY_NO_MAIN defined the file compiles without main; the self-check selftest_t6.c uses only its functions.)
  */
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
+#if INT_MAX < 2147483647
+#error "verify_strong4.c requires at least 32-bit int"
+#endif
+
 #define NCODE 43046721                 /* 3^16 */
+#define MAX_LINES 10000000L            /* physical line cap to keep line and error counters bounded */
 #define BLACK 0
 #define WHITE 1
 
@@ -272,7 +278,7 @@ static int t6_mover_loses(const Sig *s) {
 /* ---------------- certificate ---------------- */
 static unsigned char *cert;            /* 0 absent, 1 L, 2 + v : W v      (indexed by the ternary code of the D8 representative) */
 static unsigned char *flag;            /* bit 0: reached in the forward enumeration, bit 1: T6 computed, bit 2: T6 result = mover loses */
-typedef struct { unsigned short bm, wm; int line; } Node;
+typedef struct { unsigned short bm, wm; long line; } Node;
 static Node *nodes; static long nnodes = 0;
 static long errors = 0;
 static void err(const char *msg, long line, unsigned bm, unsigned wm) {
@@ -328,24 +334,37 @@ int main(int argc, char **argv) {
     /* ---- checks 1, 3: reading and consistency of the positions ---- */
     f = fopen(path, "rb");
     if (!f) { printf("cannot open %s\n", path); return 2; }
-    while (fgets(line, sizeof line, f)) {
-        size_t len = strlen(line);
+    for (;;) {
+        size_t len = 0;
+        int ch, has_nul = 0, overflow = 0;
         unsigned bm = 0, wm = 0, cb, cw;
         int rank, k, bad = 0, mv = -1, isW = 0, code;
+        while ((ch = fgetc(f)) != EOF && ch != '\n') {
+            if (ch == '\0') has_nul = 1;
+            if (len < sizeof(line) - 1) line[len++] = (char)ch;
+            else overflow = 1;
+        }
+        if (ferror(f)) { printf("ERROR: read error on %s\n", path); fclose(f); return 2; }
+        if (ch == EOF && len == 0 && !overflow && !has_nul) break;
+        if (ln >= MAX_LINES) { printf("ERROR: too many lines (> %ld)\n", (long)MAX_LINES); fclose(f); return 2; }
         ln++;
-        while (len && (line[len - 1] == '\n' || line[len - 1] == '\r')) line[--len] = 0;
-        if (len == 0 || line[0] == '#') continue;
+        if (has_nul) { errors++; if (errors <= 25) printf("ERROR: embedded NUL byte on line %ld\n", ln); continue; }
+        if (!overflow && len > 0 && line[len - 1] == '\r') len--;
+        line[len] = '\0';
+        if (len == 0) continue;
+        if (line[0] == '#') continue;        /* whole physical comment line already consumed up to '\n' or EOF */
+        if (overflow) { errors++; if (errors <= 25) printf("ERROR: overlong line %ld\n", ln); continue; }
         /* format:  d SP bbbb/bbbb/bbbb/bbbb SP - > SP (L | W SP xy)      length 26 or 29 */
         if (!(len == 26 || len == 29) || line[0] < '0' || line[0] > '7' || line[1] != ' ' || line[21] != ' '
             || line[22] != '-' || line[23] != '>' || line[24] != ' ') bad = 1;
         for (k = 0; k < 19 && !bad; k++) {
-            char ch = line[2 + k];
-            if (k % 5 == 4) { if (ch != '/') bad = 1; }
+            char bch = line[2 + k];
+            if (k % 5 == 4) { if (bch != '/') bad = 1; }
             else {
                 int row = 3 - k / 5, col = k % 5;
-                if (ch == 'B') bm |= 1u << (row * 4 + col);
-                else if (ch == 'W') wm |= 1u << (row * 4 + col);
-                else if (ch != '.') bad = 1;
+                if (bch == 'B') bm |= 1u << (row * 4 + col);
+                else if (bch == 'W') wm |= 1u << (row * 4 + col);
+                else if (bch != '.') bad = 1;
             }
         }
         if (!bad) {
@@ -366,8 +385,8 @@ int main(int argc, char **argv) {
         if (POP[legal_mask(bm, wm, BLACK) | legal_mask(bm, wm, WHITE)] < 9) { err("|A| <= 8 (T6 domain, must not be in the certificate)", ln, bm, wm); continue; }
         if (cert[code]) { err("duplicate position", ln, bm, wm); continue; }
         cert[code] = (unsigned char)(isW ? 2 + mv : 1);
-        if (nnodes >= 200000) { printf("too many nodes\n"); return 2; }
-        nodes[nnodes].bm = (unsigned short)bm; nodes[nnodes].wm = (unsigned short)wm; nodes[nnodes].line = (int)ln; nnodes++;
+        if (nnodes >= 200000) { printf("too many nodes\n"); fclose(f); return 2; }
+        nodes[nnodes].bm = (unsigned short)bm; nodes[nnodes].wm = (unsigned short)wm; nodes[nnodes].line = ln; nnodes++;
         by_rank[rank][isW]++;
     }
     fclose(f);

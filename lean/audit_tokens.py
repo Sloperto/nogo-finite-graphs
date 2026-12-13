@@ -3,24 +3,23 @@
 
 Searches every .lean file below this directory (build output in .lake/ excluded) for the tokens
 
-    sorry  admit  axiom  native_decide  unsafe  implemented_by  extern  partial  trustCompiler
-    ofReduceBool  skipKernelTC  noncomputable
+    sorry  sorryAx  admit  axiom  native_decide  unsafe  implemented_by  extern  partial
+    trustCompiler  ofReduceBool  skipKernelTC  noncomputable
 
-as whole words (12 tokens).  A proof that uses none of them outside comments has no gap, no added
-axiom, no compiled code trusted by the kernel, no non-terminating definition, no declaration
-exempted from kernel type checking and no noncomputable definition.  The script prints, per
-token, the number of occurrences in the raw text and the number outside comments, and exits with
-status 1 unless the number outside comments is 0 for every token.
-
-This is a textual complement to `#print axioms`, which is what the Lean kernel itself reports.
+as whole words (13 tokens).  This is a literal source scan complementing `#print axioms`: it checks
+that none of these tokens appear outside comments in the project's own `.lean` files, while kernel
+`#print axioms` checks (see `check_axioms.py`) verify the transitive axiom dependencies of each
+audited theorem.  The script prints, per token, the number of occurrences in the raw text and the
+number outside comments, and exits with status 1 unless the number outside comments is 0 for every
+token.
 
 Usage: python audit_tokens.py [-v]        (-v lists every raw occurrence)
 """
 import os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TOKENS = ["sorry", "admit", "axiom", "native_decide", "unsafe", "implemented_by", "extern", "partial",
-          "trustCompiler", "ofReduceBool", "skipKernelTC", "noncomputable"]
+TOKENS = ["sorry", "sorryAx", "admit", "axiom", "native_decide", "unsafe", "implemented_by",
+          "extern", "partial", "trustCompiler", "ofReduceBool", "skipKernelTC", "noncomputable"]
 # A token counts as a whole word if it is not continued by a letter, a digit, an underscore or a prime.
 WORD = {t: re.compile(r"(?<![A-Za-z0-9_'])" + re.escape(t) + r"(?![A-Za-z0-9_'])") for t in TOKENS}
 

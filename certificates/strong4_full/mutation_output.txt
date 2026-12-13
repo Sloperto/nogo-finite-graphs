@@ -18,4 +18,8 @@
 18 unknown tag X                                   -> rejected | ERROR: malformed line 6: 1 ..../..../..../B... -> X d4
 19 trailing blank                                  -> rejected | ERROR: malformed line 6: 1 ..../..../..../B... -> W d4 
 20 wrong rank digit                                -> rejected | ERROR: stone count differs from rank (line 5005)  board B.../..../...W/WB.B
+21 root embedded in overlong comment               -> rejected | ERROR: reachable position with |A| >= 9 is missing from the certificate  board ..../..../..../....
+22 embedded NUL suffix on entry line               -> rejected | ERROR: embedded NUL byte on line 6
+23 overlong entry line (> 255 bytes)               -> rejected | ERROR: overlong line 6
+24 malformed unterminated final line               -> rejected | ERROR: malformed line 70041: MALFORMED_EOF
 all mutations rejected: True

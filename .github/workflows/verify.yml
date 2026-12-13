@@ -52,12 +52,18 @@ jobs:
         run: |
           sha256sum --check --strict <<'EOF'
           45f6229a975e9b477b2727b000e33a91e7340ea1dc7b8a4ae14fe56b0a99e073  certificates/weak4_white_win/certificate.txt
-          44413ad780f2297e409f35c41e067de2359019964cf6ccffa50e87bae040ed09  certificates/weak4_white_win/verify_weak4.py
+          cce8f41199736008390123abe866f1fe0ce0631c1c0342ee1cbe1050277d467c  certificates/weak4_white_win/verify_weak4.py
           56d8b51259add5b58aa99d026132417ea80b6d011dda89316d973a2f52edf370  certificates/strong4_full/certificate.txt
-          759645ea7fdcb54f9726ec11e8183998ab1b70dc64de5af34412a51b354b3d6b  certificates/strong4_full/verify_strong4.c
+          23733d76ac191b820815dfa40e1c8d892f8dee3268c48dbf41984d3c97becb84  certificates/strong4_full/verify_strong4.c
+          5d94c6790066ec51f0fe3ea5e60fcb7887a15487c5e7627ed343ad6d50d420c9  lean/NoGo4/Spec.lean
+          198ec84a5caa6677fe898693a904fa3f080a1c2526e1664401b4b4da6523dbe3  lean/NoGo4/StrongSpec.lean
           EOF
           test "$(wc -l < certificates/weak4_white_win/certificate.txt)" -eq 943
+          test "$(wc -l < certificates/weak4_white_win/verify_weak4.py)" -eq 423
           test "$(wc -l < certificates/strong4_full/certificate.txt)" -eq 70040
+          test "$(wc -l < certificates/strong4_full/verify_strong4.c)" -eq 467
+          test "$(wc -l < lean/NoGo4/Spec.lean)" -eq 85
+          test "$(wc -l < lean/NoGo4/StrongSpec.lean)" -eq 26
 
       - name: Weak solution - verifier
         working-directory: certificates/weak4_white_win
@@ -67,7 +73,7 @@ jobs:
         working-directory: certificates/weak4_white_win
         run: |
           python3 mutation_test.py | tee mutation.log
-          test "$(grep -c -- '-> rejected |' mutation.log)" -eq 10
+          test "$(grep -c -- '-> rejected |' mutation.log)" -eq 14
           grep -qx 'all mutations rejected: True' mutation.log
 
       - name: Strong solution - compile the verifier without warnings
@@ -84,8 +90,14 @@ jobs:
         working-directory: certificates/strong4_full
         run: |
           python3 mutation_test.py | tee mutation.log
-          test "$(grep -c -- '-> rejected |' mutation.log)" -eq 20
+          test "$(grep -c -- '-> rejected |' mutation.log)" -eq 24
           grep -qx 'all mutations rejected: True' mutation.log
+
+      - name: Regenerate Lean modules from certificates and verify identical tree
+        run: |
+          (cd lean && python3 -B gen_weak4.py && python3 -B gen_strong4.py)
+          git status --porcelain -- lean/
+          test -z "$(git status --porcelain -- lean/)"
 
       - name: Solver - compile without warnings and solve the 4x4 board
         if: ${{ !cancelled() }}
@@ -113,6 +125,8 @@ jobs:
           cat lean-toolchain
           lean --version
           lake --version
+          python3 --version
+          sha256sum "$(lake env which lean)" "$(lake env which lake)" "$(lake env which leanchecker)" "$(lake env which leanexport)" "$(lake env which nanoda_bin)"
 
       - name: Build NoGo4 and Weak4 (and NoGo4.StrongSound for the exclusivity lemmas)
         working-directory: lean
@@ -132,10 +146,14 @@ jobs:
           python3 check_axioms.py Weak4 nogo4x4_weak_solution
           python3 check_axioms.py NoGo4.StrongSound NoGo4.wins_not_loses NoGo4.value_iff
 
-      - name: Token audit and size of the specification
+      - name: Token audit and specification integrity
         working-directory: lean
         run: |
           python3 audit_tokens.py
+          sha256sum --check --strict <<'EOF'
+          5d94c6790066ec51f0fe3ea5e60fcb7887a15487c5e7627ed343ad6d50d420c9  NoGo4/Spec.lean
+          198ec84a5caa6677fe898693a904fa3f080a1c2526e1664401b4b4da6523dbe3  NoGo4/StrongSpec.lean
+          EOF
           test "$(wc -l < NoGo4/Spec.lean)" -eq 85
           test "$(wc -l < NoGo4/StrongSpec.lean)" -eq 26
 
