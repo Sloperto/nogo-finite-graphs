@@ -18,10 +18,20 @@ no pass; a player without a legal move loses).  Coordinates: `a1` = column a-d, 
 gcc -O2 -Wall -Wextra -o oracle4 oracle4.c
 ./oracle4                              # full run: R=5820817 W=3823582 L=1997235 root=LOSE
 ./oracle4 Ba3 Wa1 Bb1 Wa2 Ba4          # checks the move sequence, prints the value of the position and of every legal move
-./oracle4 --table data/values_3pow16.bin   # table of 3^16 bytes: 0 unreachable, 1 WIN, 2 LOSE (side to move)
-./oracle4 --dump data/orbits_all.bin 16    # D8 class representatives of the reachable positions of rank <= 16
-./oracle4 --dump data/orbits_rank_le8.bin 8
+./oracle4 --table ../data/values_3pow16.bin   # table of 3^16 bytes: 0 unreachable, 1 WIN, 2 LOSE (side to move)
+./oracle4 --dump ../data/orbits_all.bin 16    # D8 class representatives of the reachable positions of rank <= 16
+./oracle4 --dump ../data/orbits_rank_le8.bin 8
 ```
+
+A move token is exactly three characters `[BW][a-d][1-4]`; anything else (for example `Wb3BAD`) is
+rejected with exit status 1, as are an illegal move, a move out of turn and a failed file operation.
+The position id of a board is `sum b[p] * 3^p` over `p = 4*(row-1) + (column index)`, with `b[p]` = 0
+vacant, 1 Black, 2 White.  The table file holds one byte per id.  A dump file consists of 8-byte
+records, one per D8 class: bytes 0-3 the smallest id of the class as a **little-endian unsigned
+32-bit integer** (written byte by byte, independent of the host), byte 4 the rank, byte 5 the code
+(1 WIN, 2 LOSE with a legal move, 3 LOSE without), byte 6 the class size, and byte 7 = 1 if the mover
+has a move after which the opponent has none.  The Python readers (`struct.unpack_from("<iBBBB", ...)`)
+use the same layout.
 
 Most scripts below expect these tables in a directory `data/` at the root of the repository (see
 "Solver tables are not included" in the root `README.md`).  The tables are not part of the repository.
@@ -54,39 +64,116 @@ Most scripts below expect these tables in a directory `data/` at the root of the
 
 ## Reproducing Section 6 (Table 2 and Observations 6.1-6.4)
 
-Run the commands below from `tools/` after generating `../data/values_3pow16.bin`,
-`../data/orbits_all.bin` and `../data/orbits_rank_le8.bin` with `oracle4` (see above).  Python
-scripts use Python 3 with the standard library, except `r05_features.py` (requires `numpy`) and
-`r05_trees.py` (requires `numpy` and `scikit-learn`).
+Run the commands below from `tools/`.  Python scripts use Python 3 with the standard library, except
+`r05_features.py` (requires `numpy`) and `r05_trees.py` (requires `numpy` and `scikit-learn`); the
+manuscript's numbers for the decision trees were rechecked with Python 3.11.4, NumPy 2.4.4 and
+scikit-learn 1.6.1.  Most scripts read fixed paths under `../data/` and must be run in the order
+given, because later scripts read files written by earlier ones.
+
+### Solver tables
 
 ```
-# Table 1, Obs. 6.1, Table 2 rows 1-4 (frozen vacancies, liberty-set splits, terminals, R+ quotient)
-python diag_lowrank.py
-python r04_split.py                     # Table 2 row 2 (blocker-based splits: 852 / 1,339,905)
-python r04_dominance.py                 # Table 2 rows 5-7 (isomorphic moves, dominance, equal legal sets)
-python probe_sufficient.py              # Table 2 row 8 (27 one-sided counting candidates; 8,600/937 ceiling)
-python r05_features.py && python r05_trees.py   # Table 2 row 9 (rank-8 51-feature decision trees)
-
-# Table 2 rows 10-13 and Obs. 6.4 (compile r06solve in tools/ first; run in dependency order)
-gcc -O2 -Wall -Wextra -o r06solve r06solve.c
-python check_rplus.py                   # Obs. 6.2 (R+ quotient on all 728,998 orbits)
-python check_sig8.py                    # Obs. 6.2 (Sigma8+ 4-cutoff vs 3-cutoff: 423,938 classes)
-gcc -O2 -Wall -Wextra -o t6check t6check.c
-python mk4x4.py | ./t6check 1           # Obs. 6.2 (658,962 classes; mutant 1 gives 186 root failures)
-python r06_classes.py                   # writes ../data/r06_classes.pkl (prerequisite for poset/sym/templates)
-python r06_poset.py                     # Table 2 rows 10-11 (reads ../data/r06_solve_4x4.out from r06solve; see v1.0-artifacts R06 report)
-python r06_sym.py                       # Table 2 row 12 (search cap=200; max 3 candidates observed)
-python r06_templates.py                 # Table 2 row 13 (single within-rank random shuffle control)
-python r06_kernel_nodes.py && python r06_kernel.py   # Obs. 6.4 (720 rank-7 nodes -> 57 templates + 394 singletons)
-
-# Obs. 6.2 blocker-monotonicity trials (8,388,728 total = 513,180 natural + 7,875,548 synthetic)
-# Pass numeric 3 to r06solve on the 4x4, general and big inputs (see v1.0-artifacts R06 report).
-# Obs. 6.3 mirroring counts and horizon-9 policies:
-python probe_mirror.py
-python mirror_symmetric.py
-python check_mirror_lemma.py
-python r04_pairing.py                   # 195 / 137 distinct (board, last move) exception orbits
+set -eo pipefail
+mkdir -p ../data
+gcc -O2 -Wall -Wextra -o oracle4 oracle4.c
+./oracle4                                       # R=5820817 W=3823582 L=1997235 root=LOSE
+./oracle4 --table ../data/values_3pow16.bin
+./oracle4 --dump ../data/orbits_all.bin 16      # orbits dumped: 728998
+./oracle4 --dump ../data/orbits_rank_le8.bin 8
 ```
+
+### Evaluator check and blocker experiments (Obs. 6.2, Table 2 rows 10-11, Section 6.3)
+
+```
+set -eo pipefail
+gcc -O2 -o t6check t6check.c
+gcc -O2 -o r06solve r06solve.c
+python3 mk4x4.py ../data/orbits_all.bin > ../data/g4x4.txt
+./t6check ../data/values_3pow16.bin 1 < ../data/g4x4.txt
+./r06solve 3 < ../data/g4x4.txt > ../data/r06_solve_4x4.out
+python3 r06_classes.py
+python3 r06_poset.py
+```
+
+Expected: `g4x4.txt` has one line for each of the 728,998 classes; `t6check` reads them, evaluates
+the 658,962 classes with at most eight active vacancies (5,262,976 positions) with no root
+mismatch, and its mutant with blockers of size at most three is wrong at the root on 186 classes;
+`r06solve` writes 728,998 lines (`monotonicity_violations=0` on its standard error);
+`r06_poset.py` matches every class of `r06_classes.pkl` to exactly one solver line (it stops with an
+error on a missing or duplicate key) and reports, on the 557,841 open positions (70,036 classes,
+59,986 keys), that the winner survives emptying the winner's blockers on 406,491 positions, and
+that the best prediction from the key alone (both support graphs, both safe sets and the mover;
+majority value per key) is correct on 537,741 of 557,841 positions (96.40%), with 2,109 of the 59,986
+keys mixed and 20,100 positions in the minority.  `t6check` exits with status 1 if the table cannot
+be opened or is not exactly 3^16 bytes, if a `G` line arrives without a table, or if no instance was
+read; pass `-` instead of the table for input consisting of `E` lines only.
+
+### Other rows of Table 2 and Observations 6.1-6.4
+
+```
+python3 diag_lowrank.py                  # Table 1, Obs. 6.1, Table 2 rows 1, 2 (liberty sets of all groups), 3, 4
+python3 r04_split.py                     # Table 2 row 2 (decomposition by blockers: 852 / 1,339,905)
+python3 r04_dominance.py                 # Table 2 rows 5-7 (isomorphic moves, dominance, equal legal sets)
+python3 probe_sufficient.py              # Table 2 row 8 (27 one-sided counting candidates; ceiling 8,600 + 937)
+python3 r05_features.py && python3 r05_trees.py   # Table 2 row 9 (rank-8 decision trees)
+python3 check_rplus.py                   # Obs. 6.2 (R+ quotient on all 728,998 classes)
+python3 check_sig8.py                    # Obs. 6.2 (signature with and without size-four blockers: 423,938 classes)
+python3 r06_sym.py                       # Table 2 row 12 (search cap 200; at most 3 candidates observed)
+python3 r06_templates.py                 # Table 2 row 13 (needs r06_classes.pkl)
+python3 r06_kernel_nodes.py && python3 r06_kernel.py   # Obs. 6.4 (720 rank-7 nodes -> 57 templates + 394 singletons)
+python3 probe_mirror.py                  # Obs. 6.3
+python3 mirror_symmetric.py              # Obs. 6.3
+python3 check_mirror_lemma.py            # Obs. 6.2 (mirror lemma on the three fixed-point-free involutions)
+python3 r04_pairing.py                   # Obs. 6.3 (195 / 137 distinct (board, last move) exception orbits)
+```
+
+Notes on individual scripts:
+
+- `r05_trees.py` fits trees on all 96,242 rank-8 classes (all rank-8 positions are closed) with the
+  class sizes as sample weights; "pure leaf" coverage is measured on these training data, and the
+  cross-validation is fivefold, stratified by outcome (`StratifiedKFold(5, shuffle=True,
+  random_state=0)`).
+- `r06_templates.py` runs the greedy selection for at most 2,000 picks and records the coverage at
+  1, 5, 20, 100, 500 and 2,000 picks; the fields `picks_until_exhausted` and
+  `cover_when_exhausted` describe this capped run, not an exhausted search.  The control is a single
+  random permutation (`random.Random(6)`) of the value labels among the classes of each rank, which
+  keeps the number of classes with each value but not their position weights; the ratios between
+  actual and control coverage are descriptive.
+- `r06_kernel.py` prints two blocks.  `H8` uses the 720 rank-7 nodes of the 935-node weak certificate;
+  Observation 6.4 reports its entry `templates_small(stones<=5, windows<=9)` (57 templates covering
+  at least two nodes, 394 left single).  `ADOPTED` is the 741-position kernel of the R05 report
+  named in the script header.
+- The rank-6 pair of Section 6.3, `..../.W../B.WB/BW..` and `..../.W../W.WB/BB..`, has position
+  ids 43099 and 43177 (lines 9573 and 9583 of `certificates/strong4_full/certificate.txt`); the 51
+  features of both are computed by `r05_features.py`.
+
+### Random general-graph instances (Obs. 6.2)
+
+The general-graph counts of Observation 6.2 use instances from `mkgeneral.py`.  The historical
+recipes (tag `v1.0-artifacts`: `reports/R03_gate_mirror_20261125.md`,
+`theorems/T6_NoGo8plus/T6_selfcheck.md`, `reports/R06_harness_residual_20261125.md`) are:
+
+```
+set -eo pipefail
+gcc -O2 -o gate8 gate8.c
+./gate8 1 < ../data/g4x4.txt > ../data/gate8_4x4.out
+(for s in 11 12 13 14; do python3 mkgeneral.py $s 50000; done) > ../data/gen_200k.txt
+./gate8 1 < ../data/gen_200k.txt > ../data/gate8_general.out
+python3 agg_gate8.py ../data/gate8_4x4.out ../data/gate8_general.out > ../data/gate8_summary.json
+python3 mkgeneral.py 21 30000 tight > ../data/gen_tight30k.txt
+./t6check - 1 < ../data/gen_200k.txt   > ../data/t6check_general.json
+./t6check - 1 < ../data/gen_tight30k.txt > ../data/t6check_tight.json
+python3 mkgeneral.py 31 60000 big > ../data/gen_big60k.txt
+./r06solve 3 < ../data/gen_200k.txt   > ../data/r06_solve_gen.out
+./r06solve 3 < ../data/gen_big60k.txt > ../data/r06_solve_big.out
+python3 check_t7.py                      # Section 5: copy swap and centre mirroring on random graphs, 3x3 and 5x5 grids
+```
+
+`gate8` writes in column 12 the result of the realisation lemma of Section 2 (gadget graph with at most one frozen vacancy): a positive value, `0` (not
+run), `-1` (too many vertices for the gadget graph, skipped), `-2` (the gadget position is invalid)
+or `-3` (it has the wrong frozen or active set).  `agg_gate8.py` counts the codes separately and
+exits with status 1 if `-2` or `-3` occurs or an input file is empty; the archived outputs contain
+only positive values (703,140 and 200,000 instances).
 
 ## Relation to the certificates
 

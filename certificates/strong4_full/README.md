@@ -111,12 +111,16 @@ agreement with `../weak4_white_win/`.
   moves, flipped values, deleted lines, invalid, unbalanced, non-representative or closed boards,
   duplicates, malformed lines, a wrong rank, a root entry embedded in an overlong comment, an
   embedded NUL suffix, an overlong entry line, and a malformed unterminated final line), are all
+  rejected.  A mutation counts as rejected only if the verifier exits with status 1, prints an
+  `ERROR` line and ends with `RESULT: FAIL`; the script exits with status 0 exactly when all 24 are
   rejected.
 - **Comparison with the solver** (`selftest_t6.c`, which includes `verify_strong4.c`; needs the
   solver's tables): on all 658,962 symmetry classes of reachable positions with at most eight
   active vacancies, the value computed by the verifier's implementation of the strong rule agrees
-  with the solver's table, with no internal inconsistency.  This is a measurement made with the
-  solver, not part of the verification.
+  with the solver's table, with no internal inconsistency.  The program exits with status 1 if a
+  file cannot be read, if the table is not exactly 3^16 bytes, if the orbit file ends with a
+  truncated record, if no class lies in the domain, or on any mismatch.  This is a measurement made
+  with the solver, not part of the verification.
 
 ## Reproduction
 

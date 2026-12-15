@@ -1,6 +1,8 @@
 """mutation_test.py -- mutation test: does verify_strong4 really reject wrong certificates?
 
-Copies of certificate.txt with one change each are passed to the verifier, and every run must end in FAIL.
+Copies of certificate.txt with one change each are passed to the verifier.  A mutation counts as rejected
+only if the verifier exits with status 1, prints at least one "ERROR" line and ends with its own marker
+"RESULT: FAIL".  The script exits with status 0 exactly when all 24 mutations are rejected.
 The solver's table is not used.  Losing moves are chosen from the certificate itself (the child is a W node)
 or with the T6 implementation of the weak-solution verifier.
 Usage: python mutation_test.py        (verify_strong4.exe or verify_strong4 must be in the same directory)
@@ -23,9 +25,12 @@ def run_bytes(data, label):
     f = tempfile.NamedTemporaryFile("wb", suffix=".txt", delete=False); f.write(data); f.close()
     r = subprocess.run([EXE, f.name], capture_output=True, text=True)
     os.unlink(f.name)
-    first = next((l for l in r.stdout.split("\n") if l.startswith("ERROR")), "")
-    print("%-50s -> %s | %s" % (label, "rejected" if r.returncode == 1 else "ACCEPTED(!)", first[:120]), flush=True)
-    return r.returncode == 1
+    out = r.stdout.split("\n")
+    first = next((l for l in out if l.startswith("ERROR")), "")
+    rejected = r.returncode == 1 and first != "" and any(l.strip() == "RESULT: FAIL" for l in out)
+    verdict = "rejected" if rejected else ("ACCEPTED(!)" if r.returncode == 0 else "NO CONTROLLED REJECTION(!)")
+    print("%-50s -> %s | %s" % (label, verdict, first[:120]), flush=True)
+    return rejected
 def run(mut, label):
     return run_bytes(("\n".join(mut) + "\n").encode("utf-8"), label)
 def child(bm, wm, r, p): return (bm | 1 << p, wm) if r % 2 == 0 else (bm, wm | 1 << p)
@@ -104,3 +109,4 @@ m = lines[:]; m[body[1]] = lines[body[1]] + " " * 240; ok &= run(m, "23 overlong
 # 24. malformed final line without trailing newline
 ok &= run_bytes(("\n".join(lines) + "\nMALFORMED_EOF").encode("utf-8"), "24 malformed unterminated final line")
 print("all mutations rejected:", ok)
+sys.exit(0 if ok else 1)

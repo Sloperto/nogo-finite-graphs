@@ -28,6 +28,8 @@ Format of a certificate line:
   N0789 r3 <board> -> b2 | T5.2:rot180                           (the position after the White move is a T5.2 terminal)
 A board is written from row 4 (top) to row 1 (bottom), each row from column a to column d.
 'B' Black, 'W' White, '.' vacancy.  The coordinate a1 is column a, row 1.
+Leading and trailing whitespace of a line is ignored, and so are empty lines and lines beginning
+with '#'.  The file must be UTF-8; an undecodable byte is reported as a format error.
 
 Usage: python verify_weak4.py [certificate.txt]
 """
@@ -304,29 +306,38 @@ def main():
         errors.append(msg)
         if len(errors) <= 20: print("error:", msg)
 
-    with open(path, encoding="utf-8") as f:
-        for ln, raw_line in enumerate(f, 1):
-            if "\x00" in raw_line:
-                err("line %d: embedded NUL byte" % ln); continue
-            line = raw_line.strip()
-            if not line or line.startswith("#"): continue
-            try:
-                head, tail = line.split("|")
-                name, rk, board, arrow, mv = head.split()
-                if arrow != "->" or len(rk) < 2 or rk[0] != "r" or not rk[1:].isdigit():
-                    raise ValueError("format")
-                bm, wm = parse_board(board)
-                rk_val, mv_val = int(rk[1:]), unsq(mv)
-            except Exception as e:
-                err("line %d: cannot be read (%s)" % (ln, e)); continue
-            if name == "T6" or name.startswith("T5.2:"):
-                err("line %d: reserved node name %s" % (ln, name)); continue
-            if name in nodes:
-                err("line %d: duplicate node name %s" % (ln, name)); continue
-            if (bm, wm) in by_board:
-                err("line %d: the same board occurs twice" % ln); continue
-            nodes[name] = dict(rank=rk_val, bm=bm, wm=wm, move=mv_val, tail=tail.split(), line=ln)
-            by_board[(bm, wm)] = name
+    try:
+        with open(path, encoding="utf-8") as f:
+            for ln, raw_line in enumerate(f, 1):
+                if "\x00" in raw_line:
+                    err("line %d: embedded NUL byte" % ln); continue
+                line = raw_line.strip()
+                if not line or line.startswith("#"): continue
+                try:
+                    head, tail = line.split("|")
+                    name, rk, board, arrow, mv = head.split()
+                    if arrow != "->" or len(rk) < 2 or rk[0] != "r" or not rk[1:].isdigit():
+                        raise ValueError("format")
+                    bm, wm = parse_board(board)
+                    rk_val, mv_val = int(rk[1:]), unsq(mv)
+                except Exception as e:
+                    err("line %d: cannot be read (%s)" % (ln, e)); continue
+                if name == "T6" or name.startswith("T5.2:"):
+                    err("line %d: reserved node name %s" % (ln, name)); continue
+                if name in nodes:
+                    err("line %d: duplicate node name %s" % (ln, name)); continue
+                if (bm, wm) in by_board:
+                    err("line %d: the same board occurs twice" % ln); continue
+                nodes[name] = dict(rank=rk_val, bm=bm, wm=wm, move=mv_val, tail=tail.split(), line=ln)
+                by_board[(bm, wm)] = name
+    except UnicodeDecodeError as e:
+        err("the file is not valid UTF-8 (%s)" % e.reason)
+    except OSError as e:
+        err("cannot read the file (%s)" % e.strerror)
+    if errors and not nodes:
+        print("certificate:", path)
+        print("result: FAIL (%d errors)" % len(errors))
+        return 1
 
     stat = dict(nodes=len(nodes), by_rank={}, closed_by_T6_after_white_move=0, closed_by_T52_after_white_move=0,
                 expanded=0, reply_edges_to_node=0, reply_edges_to_T6=0, t6_evaluations=0, t52_evaluations=0)

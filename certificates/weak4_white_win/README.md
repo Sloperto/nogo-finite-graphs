@@ -24,7 +24,7 @@ proves the same statement formally.
 | `verify_output.txt` | Output of the verifier |
 | `gen_weak4.py` | Generator (uses the solver's tables and `tools/`); not part of the verification |
 | `selftest_against_oracle.py`, `selftest.log` | Comparison of the verifier's implementation of the two leaf rules with the solver's table |
-| `mutation_test.py`, `mutation_output.txt` | Mutation test: fourteen altered certificates, each of which the verifier must reject |
+| `mutation_test.py`, `mutation_output.txt` | Mutation test: fifteen altered certificates, each of which the verifier must reject |
 
 ## Certificate format
 
@@ -92,16 +92,20 @@ when there is no error.
 
 ## Auxiliary checks
 
-- **Mutation test** (`python mutation_test.py`, no solver table needed): fourteen certificates, each
+- **Mutation test** (`python mutation_test.py`, no solver table needed): fifteen certificates, each
   altered in one place (a losing move, a move on an occupied point, a deleted node, an omitted
   reply, a swapped target, false leaf claims, a deleted root child, an altered rank, a malformed
-  coordinate suffix, a conflicting duplicate reply key, a duplicate node name, and an embedded NUL
-  byte), are all rejected.
+  coordinate suffix, a conflicting duplicate reply key, a duplicate node name, an embedded NUL
+  byte, and an invalid UTF-8 byte `0xff`), are all rejected.  A mutation counts as rejected only if
+  the verifier exits with status 1, prints an `error:` line and ends with `result: FAIL (`; the
+  script exits with status 0 exactly when all fifteen are rejected.  A file that is not valid
+  UTF-8 is reported as an ordinary format error, without a Python traceback.
 - **Comparison with the solver** (`python selftest_against_oracle.py 12`, needs the solver's
   tables): on 54,932 reachable positions with at most eight active vacancies (one symmetry class
   in twelve) the `T6` value agrees with the table in every case; of 137 antisymmetric positions,
-  44 are won by pure mirroring, with no contradiction to the table.  This is a measurement made
-  with the solver, not part of the verification.
+  44 are won by pure mirroring, with no contradiction to the table.  The script exits with status 1
+  if a table is missing or truncated, if no position was checked, or on any mismatch or
+  contradiction.  This is a measurement made with the solver, not part of the verification.
 
 ## Reproduction
 

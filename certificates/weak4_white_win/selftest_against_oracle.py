@@ -7,6 +7,8 @@ the verifier's implementations of T6 (bottom-up set computation on Sigma8+) and 
   T5.2: on sigma-antisymmetric reachable positions, if t52_mirror_wins is true the table also says that the mover (Black) loses
 Needs data/values_3pow16.bin and data/orbits_all.bin (see the root README.md, "Solver tables").
 Usage: python selftest_against_oracle.py [sampling step, default 40]
+Exit status 0 only if both tables are complete, at least one T6 position was checked, and there is no T6
+mismatch and no T5.2 contradiction.
 """
 import os, sys, struct, time
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -14,8 +16,16 @@ sys.path.insert(0, HERE)
 import verify_weak4 as V
 step = int(sys.argv[1]) if len(sys.argv) > 1 else 40
 data = os.path.join(HERE, "..", "..", "data")
-TBL = open(os.path.join(data, "values_3pow16.bin"), "rb").read()
-raw = open(os.path.join(data, "orbits_all.bin"), "rb").read()
+def fail(msg):
+    print("FAIL:", msg); sys.exit(1)
+try:
+    TBL = open(os.path.join(data, "values_3pow16.bin"), "rb").read()
+    raw = open(os.path.join(data, "orbits_all.bin"), "rb").read()
+except OSError as e:
+    fail("cannot read the solver tables (%s)" % e)
+if len(TBL) != 3 ** 16: fail("values_3pow16.bin has %d bytes, expected %d" % (len(TBL), 3 ** 16))
+if len(raw) % 8: fail("orbits_all.bin ends with a truncated record")
+if step < 1: fail("the sampling step must be positive")
 t0 = time.time(); n6 = bad6 = n52 = ok52 = bad52 = 0; byn = {}
 for k in range(0, len(raw), 8 * step):
     i = struct.unpack_from("<i", raw, k)[0]
@@ -39,3 +49,6 @@ for k in range(0, len(raw), 8 * step):
 print("T6  : positions", n6, "by |A|", dict(sorted(byn.items())), "mismatch", bad6)
 print("T5.2: antisymmetric positions", n52, "mirror wins", ok52, "contradictions", bad52)
 print("seconds", round(time.time() - t0, 1))
+if n6 == 0: fail("no position with |A| <= 8 was checked")
+if bad6 or bad52: fail("%d T6 mismatches, %d T5.2 contradictions" % (bad6, bad52))
+print("PASS")

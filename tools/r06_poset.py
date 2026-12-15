@@ -15,7 +15,14 @@ reps, keys = D["reps"], D["keys"]
 low = {}
 for line in open("../data/r06_solve_4x4.out"):
     t = line.split()
+    if not t: continue
+    if t[0] != "G" or len(t) != 9:
+        sys.exit("error: unexpected line in r06_solve_4x4.out: " + line.strip()[:80])
+    if (int(t[1]), int(t[2])) in low:
+        sys.exit("error: duplicate solver key (bm=%s, wm=%s) in r06_solve_4x4.out" % (t[1], t[2]))
     low[(int(t[1]), int(t[2]))] = tuple(int(x) for x in t[3:9])       # n vabs vB0 vW0 viol changed
+if not low:
+    sys.exit("error: r06_solve_4x4.out is empty")
 
 res = {}
 # ---- classes
@@ -97,6 +104,18 @@ R["antichain_total"] = R["minimal_black_win"] + R["maximal_black_loss"]
 R["key_class_size_histogram(50=50+)"] = dict(sorted(size_hist.items()))
 res["natural_pairs_all_ranks"] = dict(comparable_pairs=pairs, monotonicity_violations=viol, largest_classes=sorted(big, key=lambda x: -x[1])[:5])
 res["residual_poset"] = R
+
+# ---- prediction by the key alone (S_B, S_W, T_B, T_W, mover): majority outcome of each key class on the residual
+KO = defaultdict(lambda: [0, 0])          # key -> [Black-win positions, Black-loss positions]
+for ki, d in cls.items():
+    for e, v in d.items():
+        if v[3]: KO[ki][0 if v[0] else 1] += v[3]
+ko_pos = sum(a + b for a, b in KO.values()); ko_min = sum(min(a, b) for a, b in KO.values())
+res["key_only_prediction_residual"] = dict(
+    key_classes=len(KO), mixed_key_classes=sum(1 for a, b in KO.values() if a and b), positions=ko_pos,
+    minority_positions=ko_min, majority_positions=ko_pos - ko_min, majority_share=round((ko_pos - ko_min) / ko_pos, 4),
+    residual_positions_without_key=sum(osz for bm, wm, rank, code, osz, n, mover, ki, el in reps
+                                       if ki < 0 and rank <= 7 and n >= 9))
 pickle.dump(dict(order=order_res), open("../data/r06_poset_order.pkl", "wb"))
 
 # ---- lowering the winner's blockers to the empty family (S fixed)
@@ -106,7 +125,8 @@ abs_mismatch = 0
 red_before, red_after, red_key = set(), set(), set()
 for bm, wm, rank, code, osz, n, mover, ki, el in reps:
     lw = low.get((bm, wm))
-    if lw is None: continue
+    if lw is None:
+        sys.exit("error: orbit (bm=%d, wm=%d) of r06_classes.pkl has no line in r06_solve_4x4.out" % (bm, wm))
     code = 1 if code == 1 else 2                      # orbit dump: 1 WIN, anything else LOSE (as in mk4x4.py)
     if lw[1] != code: abs_mismatch += 1
     if not (rank <= 7 and n >= 9): continue

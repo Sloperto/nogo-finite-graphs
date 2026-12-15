@@ -1,8 +1,10 @@
 """mutation_test.py -- mutation test: does the verifier really reject wrong certificates?
 
-Copies of certificate.txt with one change each are passed to verify_weak4.py, and every run must end in
-"FAIL".  The solver's table is not used (the losing move is chosen with the verifier's own T6 evaluation).
-Usage: python mutation_test.py
+Copies of certificate.txt with one change each are passed to verify_weak4.py.  A mutation counts as
+rejected only if the verifier exits with status 1, prints at least one "error:" line and ends with its
+own marker "result: FAIL (".  A crash (for example a Python traceback) does not count.  The solver's
+table is not used (the losing move is chosen with the verifier's own T6 evaluation).
+Usage: python mutation_test.py        (exit status 0 exactly when all fifteen mutations are rejected)
 """
 import os, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -12,14 +14,20 @@ body = [i for i, l in enumerate(lines) if l and not l.startswith("#")]
 def fields(i):
     head, tail = lines[i].split("|"); name, rk, board, _, mv = head.split()
     return name, int(rk[1:]), board, mv, tail.split()
-def run(mut, label):
-    f = tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False, encoding="utf-8"); f.write("\n".join(mut)); f.close()
+def run_bytes(data, label):
+    f = tempfile.NamedTemporaryFile("wb", suffix=".txt", delete=False); f.write(data); f.close()
     r = subprocess.run([sys.executable, os.path.join(HERE, "verify_weak4.py"), f.name], capture_output=True, text=True,
                        encoding="utf-8", errors="replace", env=dict(os.environ, PYTHONIOENCODING="utf-8"))
     os.unlink(f.name)
-    first = next((l for l in r.stdout.split("\n") if l.startswith("error")), "")
-    print("%-52s -> %s | %s" % (label, "rejected" if r.returncode == 1 else "ACCEPTED (!)", first[:110]))
-    return r.returncode == 1
+    out = r.stdout.split("\n")
+    first = next((l for l in out if l.startswith("error:")), "")
+    rejected = (r.returncode == 1 and first != "" and any(l.startswith("result: FAIL (") for l in out)
+                and "Traceback" not in r.stderr)
+    verdict = "rejected" if rejected else ("ACCEPTED (!)" if r.returncode == 0 else "NO CONTROLLED REJECTION (!)")
+    print("%-52s -> %s | %s" % (label, verdict, first[:110]))
+    return rejected
+def run(mut, label):
+    return run_bytes("\n".join(mut).encode("utf-8"), label)
 ok = True
 # 1. replace the White move of a rank-7 node by a legal losing move
 for i in body:
@@ -63,4 +71,7 @@ m = lines[:]; m[i0] = lines[i0].replace("| " + rep0, "| " + sq0 + ">NO_SUCH_NODE
 m = lines[:]; m.append(lines[body[1]].replace(fields(body[1])[0], name0, 1)); ok &= run(m, "13 duplicate node name (" + name0 + ")")
 # 14. embedded NUL byte
 m = lines[:]; m[i0] = lines[i0] + "\x00BAD"; ok &= run(m, "14 embedded NUL byte (" + name0 + ")")
+# 15. invalid UTF-8 byte (0xff) at the start of the file
+ok &= run_bytes(b"\xff" + "\n".join(lines).encode("utf-8"), "15 invalid UTF-8 byte (0xff)")
 print("all mutations rejected:", ok)
+sys.exit(0 if ok else 1)

@@ -18,7 +18,10 @@
  * plus frozen points (never legal) and early terminations (valid pattern, k >= 4, no legal move).
  * Mutants (sensitivity): 'b3' = blockers of size <= 3 only; 'nomask' = shadow taken without the validity mask.
  *
- * Usage: t6check.exe values_3pow16.bin [mutants=0|1] < lines
+ * Usage: t6check.exe values_3pow16.bin [mutants=0|1] < lines      (the table is required for G lines;
+ *        pass "-" instead of a table for input with E lines only)
+ * Exit status 1 if the table cannot be read or is not exactly 3^16 bytes, if a G line arrives without a
+ * table, or if no instance was read.
  * Build: gcc -O2 -o t6check.exe t6check.c
  */
 #include <stdio.h>
@@ -218,17 +221,27 @@ static long long S_byn[NMAX + 1], S_bynw[NMAX + 1];
 int main(int argc, char **argv) {
     p3[0] = 1; for (int i = 1; i < 20; i++) p3[i] = p3[i - 1] * 3;
     for (int i = 0; i <= NMAX; i++) p3n[i] = (int)p3[i];
+    if (argc < 2) { fprintf(stderr, "usage: t6check values_3pow16.bin|- [mutants=0|1] < lines\n"); return 2; }
     int mut = argc > 2 ? atoi(argv[2]) : 0;
-    FILE *f = fopen(argv[1], "rb");
-    if (f) { TBL = malloc(43046721); if (fread(TBL, 1, 43046721, f) != 43046721) { fprintf(stderr, "table read\n"); return 1; } fclose(f); }
+    if (strcmp(argv[1], "-") != 0) {
+        FILE *f = fopen(argv[1], "rb");
+        if (!f) { fprintf(stderr, "error: cannot open the value table %s\n", argv[1]); return 1; }
+        TBL = malloc(43046721);
+        if (!TBL) { fprintf(stderr, "error: out of memory\n"); return 1; }
+        if (fread(TBL, 1, 43046721, f) != 43046721 || fgetc(f) != EOF) { fprintf(stderr, "error: the value table is not exactly 3^16 bytes\n"); return 1; }
+        fclose(f);
+    }
     static char line[4096]; char kind[4];
     static uint8_t tv[NC], tval[NC]; static u32 pbm[NC], pwm[NC];
     while (fgets(line, sizeof line, stdin)) {
         u32 bm = 0, wm = 0; long weight = 1; int mover, off, expect, rank; char *p = line;
-        if (sscanf(p, "%1s%n", kind, &off) != 1) continue; p += off;
+        if (sscanf(p, "%1s%n", kind, &off) != 1) continue;
+        p += off;
         long base = 0;
         if (kind[0] == 'G') {
-            unsigned b, w; sscanf(p, "%u %u %d %ld %d", &b, &w, &expect, &weight, &rank);
+            unsigned b, w;
+            if (!TBL) { fprintf(stderr, "error: a G line needs the value table\n"); return 1; }
+            sscanf(p, "%u %u %d %ld %d", &b, &w, &expect, &weight, &rank);
             bm = b; wm = w; NV = 16; VMASK = 0xFFFF;
             for (int v = 0; v < 16; v++) {
                 int r = v / 4, c = v % 4; adj[v] = 0;
@@ -253,6 +266,7 @@ int main(int argc, char **argv) {
             u32 em = VMASK & ~(bm | wm); pk = 0;
             for (u32 t = em; t; t &= t - 1) { eidx[ctz(t)] = pk; pE[pk++] = ctz(t); }
             pf = calloc(p3[pk], 1);
+            if (!pf) { fprintf(stderr, "error: out of memory\n"); return 1; }
             pfull(bm, wm, 0, mover);
         }
         BMAX = 4; delviol = 0;
@@ -327,5 +341,6 @@ int main(int argc, char **argv) {
         printf("  \"%d\": {\"patterns\": %lld, \"valid\": %lld, \"mover_loses\": %lld, \"labels\": %lld, \"early_terminations\": %lld, \"mismatch_validity\": %lld, \"mismatch_value\": %lld, \"mismatch_label\": %lld}%s\n",
                k, S_pat[k], S_valid[k], S_lose[k], S_lab[k], S_early[k], S_mV[k], S_mL[k], S_mLab[k], k < KL - 1 ? "," : "");
     printf(" }\n}\n");
+    if (S_inst == 0) { fprintf(stderr, "error: no instance was read\n"); return 1; }
     return 0;
 }

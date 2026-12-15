@@ -1,0 +1,9 @@
+rank 3 possible 30 forced 30
+rank 5 possible 572 forced 120
+rank 7 possible 9368 forced 170
+split (130, 256) ..../W.../...B/.B.. select a1 or b4
+split (272, 128) ..../B.../B..W/.... select c1 or a4
+[('..../W.../...B/.B..', 'b4'), ('..../B.../B..W/....', 'a4')] arcs 4833 lower bound in half units 1688
+[('..../W.../...B/.B..', 'b4'), ('..../B.../B..W/....', 'c1')] arcs 4850 lower bound in half units 1672
+[('..../W.../...B/.B..', 'a1')] arcs 4931 lower bound in half units 1681
+minimum lower bound in whole decisions 836

@@ -1,5 +1,9 @@
 """Aggregate gate8.exe output (oracle diagnostic measurement, not a proof).
 Usage: python agg_gate8.py gate8_4x4.out gate8_general.out > ../data/gate8_summary.json
+The realisation column of gate8 is  >0 the value of the realised position,  0 realisation not run,
+-1 too many vertices for the gadget graph (skipped),  -2 the gadget position is invalid,
+-3 the gadget position has the wrong frozen or active set.  The codes are counted separately; the
+exit status is 1 if any -2 or -3 occurs, or if an input file has no instance.
 """
 import sys, json
 from collections import Counter, defaultdict
@@ -25,7 +29,11 @@ def summarise(path, grid):
         S["instances"] += 1; S["weight"] += r["w"]
         S["value_mismatch"] += r["vabs"] != r["truth"]
         if r["real"] > 0: S["realised"] += 1; S["realise_mismatch"] += r["real"] != r["vabs"]
-        else: S["realise_skipped"] += 1
+        elif r["real"] == 0: S["realise_not_run"] += 1
+        elif r["real"] == -1: S["realise_skipped_too_many_vertices"] += 1
+        elif r["real"] == -2: S["realise_invalid_gadget_position"] += 1
+        elif r["real"] == -3: S["realise_wrong_frozen_or_active_set"] += 1
+        else: S["realise_unknown_code"] += 1
         for k in ("tl", "tlm", "tlm_tb", "tlm_b3", "last", "ts2", "ts2m", "ts3", "ts3m", "ts3m_tb", "ts3m_b3", "ts3deg"):
             S[k] += r[k]
         inst_bad["TL T-blind wrong somewhere"] += r["tlm_tb"] > 0
@@ -53,3 +61,11 @@ def summarise(path, grid):
 
 res = {"4x4": summarise(sys.argv[1], True), "general": summarise(sys.argv[2], False)}
 print(json.dumps(res, indent=1))
+bad = []
+for part, out in res.items():
+    T = out["totals"]
+    if not T.get("instances"): bad.append("%s: no instance" % part)
+    for k in ("realise_invalid_gadget_position", "realise_wrong_frozen_or_active_set", "realise_unknown_code"):
+        if T.get(k): bad.append("%s: %s = %d" % (part, k, T[k]))
+if bad:
+    print("FAIL: " + "; ".join(bad), file=sys.stderr); sys.exit(1)

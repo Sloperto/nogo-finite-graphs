@@ -12,4 +12,5 @@
 12 conflicting duplicate reply (N0001)               -> rejected | error: N0001 (line 9): duplicate Black reply b1
 13 duplicate node name (N0001)                       -> rejected | error: line 945: duplicate node name N0001
 14 embedded NUL byte (N0001)                         -> rejected | error: line 9: embedded NUL byte
+15 invalid UTF-8 byte (0xff)                         -> rejected | error: the file is not valid UTF-8 (invalid start byte)
 all mutations rejected: True

@@ -19,7 +19,7 @@ observations, and a few auxiliary checks.
 | `certificates/strong4_full/` | Strong solution: certificate (70,036 entries, one per symmetry class of open positions), verifier `verify_strong4.c`, generator, mutation test |
 | `lean/` | Lean 4 package `nogo4`: specification (`NoGo4/Spec.lean`, `NoGo4/StrongSpec.lean`, 111 lines), formalised theory `NoGo4/`, weak solution `Weak4/`, strong solution `Strong4/`, generators and build scripts |
 | `tools/` | Exhaustive 4x4 solver (`oracle4.c`) and the diagnostic scripts behind Section 6 of the paper |
-| `extras/` | Auxiliary checks: 5x5 labels and census, a weak strategy with 836 nodes, local coverage of the strong certificate, two small examples |
+| `extras/` | Auxiliary checks: 5x5 labels and census, a weak strategy with 836 nodes and a check that 836 is the minimum in the certificate format, local coverage of the strong certificate, two small examples |
 | `paper/` | LaTeX source of the paper (`main.tex`) |
 | `.github/workflows/verify.yml` | Continuous integration: certificates, hashes, Lean build of the weak solution, audits |
 
@@ -42,7 +42,7 @@ what the two proofs need.
   sources of the hand-proved theorems (`theorems/`), the diagnostic reports R01-R06 (`reports/`),
   and the build reports, benchmarks and development scripts of the Lean package.  They are
   preserved at the Git tag `v1.0-artifacts`.
-- `paper/main.tex` is the source of version 1.1-rc9 of the paper.  Both plain-text certificates
+- `paper/main.tex` is the source of version 1.1-rc10 of the paper.  Both plain-text certificates
   (`certificate.txt`) and all 676 `.lean` source files are byte for byte those of tag
   `v1.1-artifacts` (commit `0ad711e397a1`); the hardened verifiers (`verify_weak4.py`,
   `verify_strong4.c`), expanded mutation tests, documentation, CI workflow and Lean audit scripts
@@ -81,7 +81,7 @@ whole repository, so that a checkout on any system has exactly these bytes.
 | File | Lines | SHA-256 |
 |---|---:|---|
 | `certificates/weak4_white_win/certificate.txt` | 943 | `45f6229a975e9b477b2727b000e33a91e7340ea1dc7b8a4ae14fe56b0a99e073` |
-| `certificates/weak4_white_win/verify_weak4.py` | 423 | `cce8f41199736008390123abe866f1fe0ce0631c1c0342ee1cbe1050277d467c` |
+| `certificates/weak4_white_win/verify_weak4.py` | 434 | `7248b199013ce010a6162cc3646ac5af762c851dc78179f6e54fc0c595a8af66` |
 | `certificates/strong4_full/certificate.txt` | 70,040 | `56d8b51259add5b58aa99d026132417ea80b6d011dda89316d973a2f52edf370` |
 | `certificates/strong4_full/verify_strong4.c` | 467 | `23733d76ac191b820815dfa40e1c8d892f8dee3268c48dbf41984d3c97becb84` |
 | `lean/NoGo4/Spec.lean` | 85 | `5d94c6790066ec51f0fe3ea5e60fcb7887a15487c5e7627ed343ad6d50d420c9` |
@@ -196,7 +196,8 @@ occurrence outside comments (one in the raw text: the word "axiom" in a comment)
 `.github/workflows/verify.yml` runs on every push to `main` and on pull requests.
 
 - `certificates-and-hygiene`: no Hangul in tracked files; the six SHA-256 hashes and line counts
-  above; both verifiers and all 38 mutation tests (14 weak, 24 strong); regeneration of `Weak4/`
+  above; both verifiers (the weak one also under `python3 -O`) and all 39 mutation tests (15 weak,
+  24 strong); the minimality check of the 836-node strategy; regeneration of `Weak4/`
   and `Strong4/` from the certificates with a clean-tree check; `verify_strong4.c` and
   `tools/oracle4.c` compile without warnings; the solver's result for the empty board.
 - `lean-weak4-and-audit`: `lake build NoGo4 Weak4 NoGo4.StrongSound` with the toolchain of
@@ -230,7 +231,8 @@ gcc -O2 -o oracle4 tools/oracle4.c
 
 The verifiers `verify_weak4.py` and `verify_strong4.c`, the mutation tests `mutation_test.py` and
 the Lean 4 formal proofs run without them.  The mutation test of the strong certificate expects
-the compiled `verify_strong4` next to it.
+the compiled `verify_strong4` next to it.  `tools/README.md` gives the commands, in dependency
+order, that reproduce Section 6 of the paper from these tables, with the expected counts.
 
 ## Licence and AI tool disclosure
 
