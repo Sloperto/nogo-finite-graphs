@@ -43,7 +43,7 @@ what the two proofs need.
   sources of the hand-proved theorems (`theorems/`), the diagnostic reports R01-R06 (`reports/`),
   and the build reports, benchmarks and development scripts of the Lean package.  They are
   preserved at the Git tag `v1.0-artifacts`.
-- `paper/main.tex` is the source of version 1.1-rc11 of the paper.  Both plain-text certificates
+- `paper/main.tex` is the source of version 1.1-rc12 of the paper.  Both plain-text certificates
   (`certificate.txt`) and all 676 `.lean` source files are byte for byte those of tag
   `v1.1-artifacts` (commit `0ad711e397a1`); the hardened verifiers (`verify_weak4.py`,
   `verify_strong4.c`), expanded mutation tests, documentation, CI workflow and Lean audit scripts

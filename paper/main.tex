@@ -1,5 +1,5 @@
 % !TEX program = pdflatex
-% Version 1.1-rc11
+% Version 1.1-rc12
 \documentclass[11pt,reqno]{amsart}
 
 \usepackage[margin=1in]{geometry}
@@ -70,7 +70,7 @@
 \address{Independent Researcher}
 \email{flowremmy@gmail.com}
 \urladdr{https://orcid.org/0009-0005-0922-4689}
-\date{December 16, 2026}
+\date{December 17, 2026}
 
 \begin{abstract}
 NoGo is the two-player placement game on a graph in which a move is legal if, after it,
@@ -128,8 +128,8 @@ normal play also on connected bipartite subcubic graphs.
 Shan~\cite{Shan2013} analysed $4\times4$ endgame positions with combinatorial game theory: among
 the positions examined, the maximum temperature is~$2$ at endgame search depth~$6$ and~$1\frac34$ at
 depth~$8$~\cite[Section~4.4.2, Tables~10--11]{Shan2013}, and a separate $4\times7$ position has
-temperature~$2\frac12$~\cite[Figure~27]{Shan2013}.  Shan also proved permanence of illegality and
-wall-decomposition criteria~\cite[Sections~4.2 and~4.5]{Shan2013}, and reported that the empty $3\times3$ and $4\times4$ boards
+temperature~$2\frac12$~\cite[Figure~27]{Shan2013}.  Shan stated permanence of illegality and
+gave wall-decomposition criteria~\cite[Sections~4.2 and~4.5]{Shan2013}, and reported that the empty $3\times3$ and $4\times4$ boards
 have the combinatorial game values $\ast$ and~$0$: the first player wins on $3\times3$ and the second
 player wins on $4\times4$~\cite[Section~4.4.3]{Shan2013}.  The $5\times5$ board was solved by search
 by She~\cite{She2013} and by Cazenave's Monte Carlo game solver~\cite{Cazenave2021}.  Du, Wei and
@@ -1206,8 +1206,8 @@ complement inside $\cV_k$, a universal quantifier over the opponent's legal repl
 $n=8$; the alternation of the players is therefore still present, and the theorem provides no scalar
 invariant and no local criterion for the winner.  What the theorem uses is unordered
 patterns in place of ordered histories (Corollary~\ref{cor:hist}), static validity without
-bookkeeping of groups (Theorem~\ref{thm:static}), closed formulas for the last four levels
-(Theorem~\ref{thm:shadowcover}) and the closure of the input on the signature
+bookkeeping of groups (Theorem~\ref{thm:static}), the terminal case, Lemma~\ref{lem:TL1} and
+Theorem~\ref{thm:shadowcover} for levels $0$--$3$, and the closure of the input on the signature
 (Lemma~\ref{lem:closure}).
 
 For $|A|\ge9$ the recursion $\cL_k=\cV_k\setminus\sh\cL_{k-1}$ continues as backward induction over
@@ -1304,11 +1304,11 @@ Hence $qr$ is an edge if and only if $w\in K_v$, and the argument of~(1) applies
 Like Theorem~\ref{thm:shadowcover}, Theorem~\ref{thm:isocover} holds for any number $|A|$ of
 active vacancies and describes the level-four layer of Theorem~\ref{thm:eight} directly.  The
 graph-complement shortcut of Corollary~\ref{cor:isoforms} uses that the complement of a singleton in
-three points is a pair, which is specific to level~$4$.  More generally, for every level $k\ge2$ a
-valid placement~$C$ is lost for~$x$ if and only if for every legal move $x\at q$ there is a legal
-reply $y\at v$ leaving a placement in $\cL_{k-2}$; iterating this two-ply identity from levels $0$
-and~$1$ keeps the alternation (one nesting for every two plies), is not a closed criterion, and is
-not used here.
+three points is a pair, which is specific to level~$4$.  More generally, for $2\le k\le n$, let $(M,O)\in\cV_k$ represent~$C$ and put $x=m_k$.  Then $C$ is
+lost for~$x$ if and only if for every legal move $x\at q$ there is a legal reply $y\at v$ leaving a
+pattern in $\cL_{k-2}$ (vacuously true when $x$ has no legal move); iterating this two-ply identity
+from levels $0$ and~$1$ keeps the alternation (one nesting for every two plies), is not a closed
+criterion, and is not used here.
 \end{remark}
 
 \subsection{Scope on grids, and relation to rules for few physical vacancies}\label{ss:scope-grids}
@@ -2553,7 +2553,7 @@ decision trees on $51$ static features\textsuperscript{c} & rank $8$ (all closed
 \midrule
 \multicolumn{3}{@{}l}{\emph{Residual diagnostics} ($557{,}841$ open positions, $70{,}036$ orbits; ranks $5$--$7$: $545{,}092$ positions)}\\
 blocker monotonicity (Theorem~\ref{thm:blocker})\textsuperscript{d} & residual &
-  $2{,}777$ of $69{,}731$ data ($4.0\%$) follow from another one\\
+  monotonicity infers the outcome for $2{,}777$ of $69{,}731$ classes ($4.0\%$) from another class\\
 emptying the winner's blockers (Corollary~\ref{cor:empty})\textsuperscript{d} & residual &
   value preserved for $72.9\%$ ($406{,}491$ positions, $50{,}802$ data): removing winner's blockers
   leaves $49{,}484$ ($-2.6\%$); discarding all blockers leaves $45{,}292$ ($-10.8\%$)\\
@@ -2849,10 +2849,16 @@ which Black loses, let $S(p,a)$ be the set of node classes that a file choosing 
 contain: none if the position after $a$ is a leaf, and otherwise the classes of the positions after
 Black's replies that are not leaves of Theorem~\ref{thm:eight}.
 \begin{enumerate}[nosep]
-\item \emph{Forced nodes.}  Propagating from the rank-$1$ classes, with the union of the $S(p,a)$
-over winning moves for possible nodes and their intersection over forced parents for forced nodes,
-gives $3$, $30$, $120$ and $170$ forced nodes at ranks $1$, $3$, $5$, $7$ (the set $F$ of $323$
-nodes that every accepted file contains) among $3$, $30$, $572$, $9{,}368$ possible ones.
+\item \emph{Forced nodes.}  Let $W(p)$ be the set of winning White moves at~$p$.  Starting from the
+three rank-$1$ classes in both $P_1$ and~$F_1$, propagate
+\[
+P_{r+2}=\bigcup_{p\in P_r}\bigcup_{a\in W(p)}S(p,a),\qquad
+F_{r+2}=\bigcup_{p\in F_r}\bigcap_{a\in W(p)}S(p,a).
+\]
+(Here ``forced'' means forced by this sufficient propagation rule: every child required by all
+winning moves of at least one forced parent is forced.)  This gives $3$, $30$, $120$ and $170$
+forced nodes at ranks $1$, $3$, $5$, $7$ (the set $F$ of $323$ nodes that every accepted file
+contains) among $3$, $30$, $572$, $9{,}368$ possible ones.
 \item \emph{Charges.}  In each of the three cases of step~(4), integer charges $w(p,q)\ge0$, in half
 nodes, are assigned to possible nodes $p$ and $q\notin F$ (extending missing pairs and charges into
 $F$ by~$0$).  Putting $s(p)=\min_a\sum_{q\in S(p,a)}w(p,q)$ over the winning moves~$a$ allowed at
@@ -3046,9 +3052,12 @@ Two further diagnostic checks were made outside the verifiers.
 Theorem~\ref{thm:eight} inside \file{verify\_strong4.c} agrees with the solver's table on all
 $658{,}962$ symmetry classes with at most eight active vacancies; the corresponding implementation
 in \file{verify\_weak4.py} agrees on $54{,}932$ positions obtained by sampling every twelfth record
-of \file{orbits\_all.bin} ($60{,}750$ of $728{,}998$ records) before filtering to $|A|\le8$
-(checked by \file{selftest\_against\_oracle.py} with argument~\texttt{12} in \file{weak4\_white\_win/};
-in default mode both self-tests require the full $728{,}998$-orbit file).  This
+of \file{orbits\_all.bin} ($60{,}750$ of $728{,}998$ records) before filtering to $|A|\le8$, and
+records $137$ antisymmetric board--involution pairs on $134$ boards ($44$ mirror wins on $44$
+boards) with no contradiction (checked by \file{selftest\_against\_oracle.py} with
+argument~\texttt{12} in \file{weak4\_white\_win/}; in default mode the C self-test verifies
+strictly increasing, valid, balanced, canonical representatives for all $728{,}998$ orbits, and the
+Python self-test verifies the canonical SHA-256 digests of both solver tables).  This
 tests the transcription of the theorem into code.  It is not used by the verifiers.
 
 \emph{Mutation tests.}  Each certificate was altered in one place at a time and the verifier run on
@@ -3406,8 +3415,8 @@ mutation tests and logs, the manuscript, the \file{README.md} files, the CI work
 self-checks and diagnostic programs, which now have stricter exit statuses, the new directory
 \file{extras/weak4/min836/}, and the Lean audit scripts (\file{audit\_tokens.py},
 \file{check\_axioms.py}, \file{check\_nanoda.py})
-are maintained on \texttt{main} (for instance, CI run \texttt{49536090911} at commit
-\texttt{9814443e2690} checked the hardened tooling and \file{Weak4} on version~1.1-rc10; the
+are maintained on \texttt{main} (for instance, CI run \texttt{49713894043} at commit
+\texttt{318d8f0f9972} checked the hardened tooling and \file{Weak4} on version~1.1-rc11, and the
 present release commit pins the latest updates); Appendix~\ref{app:hashes} records the
 SHA-256 hashes of the certificates, the hardened verifiers, and the Lean specification files.
 \end{itemize}
@@ -3418,9 +3427,9 @@ The run of the \file{Strong4} job cited in Certified Claim~\ref{cc:lean-strong} 
 \small\url{https://github.com/Sloperto/nogo-finite-graphs/actions/runs/47501247582}
 \end{center}
 It used commit~\texttt{eeb08ea9601b} of \texttt{main} (5~December 2026, runner \texttt{ubuntu-latest}),
-which has the same certificates, Lean sources and \file{lean-strong4} commands (predating
-\file{check\_nanoda.py}, strict type pinning in \file{check\_axioms.py} and verifier parser
-hardening): the build of
+which shares the certificates, Lean sources, build commands and fresh replay command (predating
+\file{check\_nanoda.py}, strict type pinning in \file{check\_axioms.py}, the
+\texttt{-{}-selftest} mode of \file{audit\_tokens.py}, and verifier parser hardening): the build of
 \file{NoGo4}, \file{Weak4} and \file{Strong4} took $54$ minutes $13$ seconds,
 \texttt{lake env leanchecker -{}-fresh Strong4} took $1$ hour $58$ minutes $14$ seconds, and the
 axiom checks and token audit passed, in $2$ hours $52$ minutes $37$ seconds in all.  The certificates

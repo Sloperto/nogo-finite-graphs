@@ -27,8 +27,8 @@ WORD = {t: re.compile(r"(?<![A-Za-z0-9_'])" + re.escape(t) + r"(?![A-Za-z0-9_'])
 def strip_comments(s):
     """Replace Lean comments by blanks: line comments `-- ...` and nested block comments `/- ... -/`
     (doc comments included).  A top-level block comment emits a separating space and keeps newlines so
-    adjacent tokens cannot merge and line numbers remain accurate.  String literals are kept, and
-    comment markers inside them are ignored."""
+    adjacent tokens cannot merge and line numbers remain accurate.  String literals and guillemet-quoted
+    identifiers (`\u00ab...\u00bb`) are kept verbatim so comment markers inside them are ignored."""
     out, i, n, depth = [], 0, len(s), 0
     while i < n:
         if s.startswith("/-", i):
@@ -40,6 +40,10 @@ def strip_comments(s):
         elif depth:
             if s[i] == "\n": out.append("\n")
             i += 1
+        elif s[i] == "\u00ab":
+            j = s.find("\u00bb", i + 1)
+            end = n if j < 0 else j + 1
+            out.append(s[i:end]); i = end
         elif s.startswith("--", i):
             j = s.find("\n", i); i = n if j < 0 else j
         elif s[i] == '"':
@@ -60,6 +64,9 @@ def selftest():
         ("token truly inside block comment", "theorem t : True := by /- sorry -/ trivial", {"sorry": 0}),
         ("quoted comment markers before token", 'def s := "/- not a comment -/"\ntheorem t := sorry', {"sorry": 1}),
         ("line comment then token on next line", "theorem t : True := by -- sorry\n  admit", {"sorry": 0, "admit": 1}),
+        ("guillemet-quoted identifier containing --",
+         "def \u00aba--b\u00bb : Nat := 1\ntheorem t : True := by\n  have h : Nat := \u00aba--b\u00bb; sorry",
+         {"sorry": 1}),
     ]
     for label, src, expected in cases:
         stripped = strip_comments(src)

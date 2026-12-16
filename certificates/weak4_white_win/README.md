@@ -103,12 +103,14 @@ when there is no error.
 - **Comparison with the solver** (`python selftest_against_oracle.py 12`, needs the solver's
   tables): sampling every twelfth record of `orbits_all.bin` (60,750 of 728,998 records) before
   filtering to at most eight active vacancies yields 54,932 positions, on all of which the `T6`
-  value agrees with the table; among the sampled records, 137 are antisymmetric, 44 are won by pure
-  mirroring, and there is no contradiction to the table.  The script checks framing (a table of
-  exact size 3^16, integral 8-byte orbit records, in-range ids) and in default mode requires the
-  full 728,998-orbit file (and the exact 54,932 / 137 / 44 counts at step 12; pass `--allow-partial`
-  to test a smaller subset), exiting with status 1 on any failure, mismatch or contradiction.  This
-  is a measurement made with the solver, not part of the verification.
+  value agrees with the table; among the sampled records, there are 137 antisymmetric
+  board-involution pairs on 134 distinct boards, 44 mirror wins on 44 distinct boards, and no
+  contradiction to the table.  The script checks framing (a table of exact size 3^16, integral
+  8-byte orbit records, in-range ids) and in default mode verifies the canonical SHA-256 digests of
+  both `values_3pow16.bin` and `orbits_all.bin` (plus the exact 54,932 / 137 on 134 / 44 on 44
+  counts at step 12; pass `--allow-partial` to test a smaller subset), exiting with status 1 on any
+  failure, mismatch or contradiction.  This is a measurement made with the solver, not part of the
+  verification.
 
 ## Reproduction
 

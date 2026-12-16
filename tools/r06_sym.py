@@ -113,11 +113,18 @@ def main():
                 jobs.append((ri, "t8", k, sig)); lines.append(dline(n, mover, T, S, FA, sig))
                 FB_ = [None, None]; FB_[m] = F[m]; FB_[1 - m] = sorted(im[m])
                 jobs.append((ri, "t8", k, sig)); lines.append(dline(n, mover, T, S, FB_, sig))
-    assert not cap_hit, "swap_involutions hit search cap %d" % cap
-    assert nongeo_gamma_violated == 0, "non-geometric full symmetry violated Gamma on %d positions" % nongeo_gamma_violated
+    if cap_hit:
+        raise RuntimeError("swap_involutions hit search cap %d" % cap)
+    if nongeo_gamma_violated != 0:
+        raise RuntimeError("non-geometric full symmetry violated Gamma on %d positions" % nongeo_gamma_violated)
     exe = "./r06solve" if os.path.exists("./r06solve") else "./r06solve.exe"
-    out = subprocess.run([exe], input="\n".join(lines) + "\n", capture_output=True, text=True).stdout.split()
-    assert len(out) == len(jobs)
+    proc = subprocess.run([exe], input="\n".join(lines) + "\n", capture_output=True, text=True, check=True)
+    out = proc.stdout.split()
+    if len(out) != len(jobs):
+        raise RuntimeError("r06solve returned %d tokens for %d jobs" % (len(out), len(jobs)))
+    bad_tok = [r for r in out if r not in ("0", "1")]
+    if bad_tok:
+        raise RuntimeError("unexpected r06solve output token(s): %r" % (bad_tok[:5],))
     contradictions = 0
     for (ri, kind, k, sig), r in zip(jobs, out):
         if r == "1":
@@ -160,6 +167,8 @@ def main():
         p = res["by_rank"][rk]["positions"]
         print(rk, {k: p.get(k, 0) for k in ("positions", "any_key_symmetry", "any_full_symmetry", "decided_by_full_symmetry", "decided_by_rot180", "decided_nongeometric", "any_T8_reachable_symmetry", "decided_only_via_T8")})
     print("max_key_involutions", max_candidates, "cap_hit", cap_hit, "nongeo_gamma_preserved", nongeo_gamma_preserved, "contradictions", contradictions)
+    if contradictions:
+        raise RuntimeError("mirror contradictions with oracle: %d" % contradictions)
 
 
 if __name__ == "__main__":

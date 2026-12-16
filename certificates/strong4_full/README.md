@@ -118,10 +118,12 @@ agreement with `../weak4_white_win/`.
   solver's tables): on all 658,962 symmetry classes of reachable positions with at most eight
   active vacancies, the value computed by the verifier's implementation of the strong rule agrees
   with the solver's table, with no internal inconsistency.  The program checks framing (exact table
-  size 3^16, integral 8-byte orbit records, in-range ids) and in default mode requires all 728,998
-  orbits and 658,962 eligible orbits (pass `--allow-partial` to test a smaller subset), exiting with
-  status 1 on any file error, count shortfall, mismatch or internal error.  This is a measurement
-  made with the solver, not part of the verification.
+  size 3^16 without read errors, integral 8-byte orbit records), decodes ids portably as unsigned
+  integers, verifies strictly increasing, valid, balanced, D8-canonical representatives with
+  WIN/LOSE table entries, and in default mode requires all 728,998 distinct canonical orbits and
+  658,962 eligible orbits (pass `--allow-partial` to test a smaller subset), exiting with status 1
+  on any failure, mismatch or internal error.  This is a measurement made with the solver, not part
+  of the verification.
 
 ## Reproduction
 

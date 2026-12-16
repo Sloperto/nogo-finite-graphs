@@ -72,9 +72,13 @@ def check_rank6_pair():
     bm2, wm2 = decode(43177)   # ..../.W../W.WB/BB..  (strong certificate line 9583, win by a4)
     f1, lb1, lw1 = board_features(bm1, wm1)
     f2, lb2, lw2 = board_features(bm2, wm2)
-    assert len(f1) == 51 and len(names) == 51
-    assert lb1 == lb2 == lw1 == lw2 == 64812, (lb1, lb2, lw1, lw2)
-    assert f1 == f2, [(n, a, b) for n, a, b in zip(names, f1, f2) if a != b]
+    if len(f1) != 51 or len(names) != 51:
+        raise RuntimeError("expected 51 features, got %d / %d" % (len(f1), len(names)))
+    if not (lb1 == lb2 == lw1 == lw2 == 64812):
+        raise RuntimeError("legal masks differ: %r" % ((lb1, lb2, lw1, lw2),))
+    diffs = [(n, a, b) for n, a, b in zip(names, f1, f2) if a != b]
+    if diffs:
+        raise RuntimeError("features differ: %r" % (diffs,))
     print("pair 43099 vs 43177: legal_masks=%d (10 shared points), all 51 features equal: True" % lb1)
 
 
