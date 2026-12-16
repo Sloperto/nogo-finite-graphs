@@ -24,7 +24,8 @@ gcc -O2 -Wall -Wextra -o oracle4 oracle4.c
 ```
 
 A move token is exactly three characters `[BW][a-d][1-4]`; anything else (for example `Wb3BAD`) is
-rejected with exit status 1, as are an illegal move, a move out of turn and a failed file operation.
+rejected with exit status 1, as are an illegal move, a move out of turn, an invalid `MAXRANK`
+(outside `0..16` or non-numeric, such as `oops`) and a failed file operation.
 The position id of a board is `sum b[p] * 3^p` over `p = 4*(row-1) + (column index)`, with `b[p]` = 0
 vacant, 1 Black, 2 White.  The table file holds one byte per id.  A dump file consists of 8-byte
 records, one per D8 class: bytes 0-3 the smallest id of the class as a **little-endian unsigned
@@ -65,10 +66,13 @@ Most scripts below expect these tables in a directory `data/` at the root of the
 ## Reproducing Section 6 (Table 2 and Observations 6.1-6.4)
 
 Run the commands below from `tools/`.  Python scripts use Python 3 with the standard library, except
-`r05_features.py` (requires `numpy`) and `r05_trees.py` (requires `numpy` and `scikit-learn`); the
+`r05_features.py` in its full rank-8 mode (requires `numpy`; `--pair` needs only the standard
+library) and `r05_trees.py` (requires `numpy` and `scikit-learn`); the
 manuscript's numbers for the decision trees were rechecked with Python 3.11.4, NumPy 2.4.4 and
 scikit-learn 1.6.1.  Most scripts read fixed paths under `../data/` and must be run in the order
-given, because later scripts read files written by earlier ones.
+given, because later scripts read files written by earlier ones.  Note that `set -eo pipefail`
+catches file, framing and runtime errors; scientific agreement is established by checking the
+printed denominators and zero mismatch/violation counters for the unmodified algorithms.
 
 ### Solver tables
 
@@ -115,11 +119,12 @@ python3 diag_lowrank.py                  # Table 1, Obs. 6.1, Table 2 rows 1, 2 
 python3 r04_split.py                     # Table 2 row 2 (decomposition by blockers: 852 / 1,339,905)
 python3 r04_dominance.py                 # Table 2 rows 5-7 (isomorphic moves, dominance, equal legal sets)
 python3 probe_sufficient.py              # Table 2 row 8 (27 one-sided counting candidates; ceiling 8,600 + 937)
+python3 r05_features.py --pair           # Section 6.3 rank-6 colliding pair (43099 vs 43177; stdlib only)
 python3 r05_features.py && python3 r05_trees.py   # Table 2 row 9 (rank-8 decision trees)
 python3 check_rplus.py                   # Obs. 6.2 (R+ quotient on all 728,998 classes)
 python3 check_sig8.py                    # Obs. 6.2 (signature with and without size-four blockers: 423,938 classes)
-python3 r06_sym.py                       # Table 2 row 12 (search cap 200; at most 3 candidates observed)
-python3 r06_templates.py                 # Table 2 row 13 (needs r06_classes.pkl)
+python3 r06_sym.py                       # Table 2 row 12 (checks Gamma, cap=200 vs max=3, and geometric half-turns)
+python3 r06_templates.py                 # Table 2 row 13 (needs r06_classes.pkl; prints 1-decimal percentages)
 python3 r06_kernel_nodes.py && python3 r06_kernel.py   # Obs. 6.4 (720 rank-7 nodes -> 57 templates + 394 singletons)
 python3 probe_mirror.py                  # Obs. 6.3
 python3 mirror_symmetric.py              # Obs. 6.3
@@ -129,12 +134,18 @@ python3 r04_pairing.py                   # Obs. 6.3 (195 / 137 distinct (board, 
 
 Notes on individual scripts:
 
+- `diag_lowrank.py` uses historical `v1.0` keys in `../data/diag_lowrank.json`: `resid_*` covers the
+  1,339,681 rank-<=8 positions outside the historical `v1.0` union and `covered_*` the remaining 224
+  (together 1,339,905); summing `resid_*` and `covered_*` and thresholding the active count at 9
+  yields the 557,841 open positions of Table 1, and `reductions.Rplus` gives the R+ quotient.
 - `r05_trees.py` fits trees on all 96,242 rank-8 classes (all rank-8 positions are closed) with the
   class sizes as sample weights; "pure leaf" coverage is measured on these training data, and the
   cross-validation is fivefold, stratified by outcome (`StratifiedKFold(5, shuffle=True,
   random_state=0)`).
 - `r06_templates.py` runs the greedy selection for at most 2,000 picks and records the coverage at
-  1, 5, 20, 100, 500 and 2,000 picks; the fields `picks_until_exhausted` and
+  1, 5, 20, 100, 500 and 2,000 picks (reporting `greedy_cover_pct_1dp` directly from
+  `greedy_cover_positions / universe_positions` so no double rounding occurs: 20/100/500 picks give
+  4.5/12.2/28.3% actual vs 0.5/1.8/8.0% control); the fields `picks_until_exhausted` and
   `cover_when_exhausted` describe this capped run, not an exhausted search.  The control is a single
   random permutation (`random.Random(6)`) of the value labels among the classes of each rank, which
   keeps the number of classes with each value but not their position weights; the ratios between
@@ -143,9 +154,14 @@ Notes on individual scripts:
   Observation 6.4 reports its entry `templates_small(stones<=5, windows<=9)` (57 templates covering
   at least two nodes, 394 left single).  `ADOPTED` is the 741-position kernel of the R05 report
   named in the script header.
+- `r06_sym.py` asserts that `swap_involutions` never hits its search cap (`cap=200`, observed
+  maximum 3), directly verifies `Gamma`-preservation on every non-geometric full-symmetry match, and
+  checks every successful mirror involution against the actual induced geometric half-turn
+  permutation rather than fixed-point counts alone.
 - The rank-6 pair of Section 6.3, `..../.W../B.WB/BW..` and `..../.W../W.WB/BB..`, has position
-  ids 43099 and 43177 (lines 9573 and 9583 of `certificates/strong4_full/certificate.txt`); the 51
-  features of both are computed by `r05_features.py`.
+  ids 43099 and 43177 (lines 9573 and 9583 of `certificates/strong4_full/certificate.txt`); run
+  `python3 r05_features.py --pair` (stdlib only) to verify directly that both share the same legal
+  mask (64,812; all 10 vacancies legal for both colours) and identical 51-entry feature vectors.
 
 ### Random general-graph instances (Obs. 6.2)
 

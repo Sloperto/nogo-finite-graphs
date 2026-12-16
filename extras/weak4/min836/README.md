@@ -9,8 +9,8 @@ and its two kinds of leaves (at most eight active vacancies after a White or Bla
 leaf right after a White move).  It says nothing about other certificate languages, other leaf
 theorems, byte length or human proof complexity.
 
-Origin: the computation, the weights and `check_minimum.py` were supplied by an external referee
-(GPT-6.3 Astra) with the review of manuscript version 1.1-rc9.  The author checked the argument
+Origin: the computation, the weights and `check_minimum.py` were supplied during an AI-assisted
+review (GPT-6.3 Astra) of manuscript version 1.1-rc9.  The author checked the argument
 and the program line by line and re-ran it; `check_minimum.py` and `weights.json` are kept byte for
 byte as supplied.  The bound is a computational result of kind (D): it depends on the values in
 `certificates/strong4_full/certificate.txt` (whose hash the program pins) and on the finite checks
@@ -52,15 +52,20 @@ need no further rows, since after White's move at most eight vacancies remain.
    `S(p,a)` over its winning moves; union over the forced rows).  This gives 3, 30, 120 and 170
    forced rows at ranks 1, 3, 5 and 7: a set `F` of 323 rows that every valid certificate contains.
    The possible rows number 3, 30, 572 and 9,368.
-2. *Charges.*  `weights.json` assigns nonnegative integer charges `w(p,q)`, in half rows, to pairs
-   of a possible row `p` and a possible child `q` outside `F`.  Put
-   `s(p) = min over the allowed moves a of sum over q in S(p,a) of w(p,q)`, and `s(p) = 0` at rank 7.
+2. *Charges.*  In each of the three cases below, `weights.json` assigns nonnegative integer charges
+   `w(p,q)`, in half rows, to pairs of a possible row `p` and a possible child `q` outside `F`
+   (missing pairs and charges into `F` are treated as zero).  Put
+   `s(p) = min over the winning moves a allowed in that case of sum over q in S(p,a) of w(p,q)`,
+   and `s(p) = 0` at rank 7.
    The program checks, for every child `q` with a charge, that the total charge it receives from all
-   parents is at most `2 + s(q)`.
-3. *Counting.*  Let `D` be the rows reachable in a valid certificate.  Each row of `D` with its own
-   move pays at least `s(p)`, and every charged child it pays is in `D` but not in `F`, so
-   `sum over D of s(p) <= sum over D minus F of (2 + s(q))`, which also holds when many parents
-   share a child.  Cancelling gives `2|D| >= 2|F| + sum over F of s(p)`.
+   possible parents is at most `2 + s(q)`.
+3. *Counting.*  Fix an accepted file; by soundness each chosen White move `a(p)` wins.  Let `D` be
+   the least set containing the three rank-1 classes and closed under `S(p,a(p))` at ranks 1, 3 and
+   5, stopping at rank 7 (treating any permitted leaf as closed even if the file chooses to expand
+   it).  Every row of `D` occurs in the file, and `F <= D <= possible rows`.  In the case matching
+   the file's moves at the two forced rank-3 rows, each `p` in `D` pays at least `s(p)` to rows of
+   `D minus F`, so `sum over D of s(p) <= sum over D minus F of (2 + s(q))`, which also holds when
+   many parents share a child.  Cancelling gives `2|D| >= 2|F| + sum over F of s(p)`.
 4. *Case split.*  Two forced rank-3 rows have exactly two winning moves each, `..../W.../...B/.B..`
    (moves b4 and a1) and `..../B.../B..W/....` (moves a4 and c1).  The program checks this and
    evaluates the bound with separate weights in three cases.

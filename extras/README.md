@@ -3,8 +3,8 @@
 Separate programs and data behind a few later statements of the paper.  Except for `weak4/min836/`,
 they were written during a separate AI-assisted review session on an earlier draft (manuscript
 version 0.7), and the notes in this directory cite the numbering of that draft.  `weak4/min836/`
-was supplied with the external review of version 1.1-rc9 (see its `README.md`).  The files are kept
-as they were written; the
+was supplied during an AI-assisted review (GPT-6.3 Astra) of manuscript version 1.1-rc9 (see its
+`README.md`).  The files are kept as they were written; the
 correspondence between the v0.7 references appearing in the `.txt` notes and release v1.1 is:
 
 | Note file | Reference in v0.7 note | Release v1.1 equivalent |

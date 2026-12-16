@@ -4,28 +4,39 @@
  * and checks  t6_mover_loses == (the table says the mover loses)  on every D8 representative of the
  * reachable 4x4 positions with |A| <= 8.
  * Build: gcc -O2 -std=c99 -o selftest_t6 selftest_t6.c
- * Usage: selftest_t6 ../../data/orbits_all.bin ../../data/values_3pow16.bin
- * Exit status 0 only if both files are complete (a table of exactly 3^16 bytes, a whole number of 8-byte
- * orbit records), at least one orbit lies in the domain, and there is no mismatch and no internal error.
+ * Usage: selftest_t6 [--allow-partial] ../../data/orbits_all.bin ../../data/values_3pow16.bin
+ * Exit status 0 only if both files have valid framing (a table of exactly 3^16 bytes, integral 8-byte
+ * orbit records, no out-of-range id), all 728,998 orbits and 658,962 eligible orbits (|A| <= 8) are
+ * present (unless --allow-partial is passed, which still requires at least one eligible orbit), and
+ * there is no mismatch and no internal error.
  */
 #define VERIFY_NO_MAIN
 #include "verify_strong4.c"
+#define EXPECTED_ORBITS 728998L
+#define EXPECTED_IN_DOMAIN 658962L
 int main(int argc, char **argv) {
     FILE *f; unsigned char *tbl; unsigned char rec[8];
+    const char *orbits_path = NULL, *table_path = NULL;
     long n = 0, in_domain = 0, mismatch = 0, bad_id = 0, byn[9] = {0};
     size_t got;
-    int i;
+    int i, allow_partial = 0;
     static Sig s;
-    if (argc < 3) { printf("usage: selftest_t6 orbits_all.bin values_3pow16.bin\n"); return 2; }
+    for (i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--allow-partial") == 0) allow_partial = 1;
+        else if (!orbits_path) orbits_path = argv[i];
+        else if (!table_path) table_path = argv[i];
+        else { printf("usage: selftest_t6 [--allow-partial] orbits_all.bin values_3pow16.bin\n"); return 2; }
+    }
+    if (!orbits_path || !table_path) { printf("usage: selftest_t6 [--allow-partial] orbits_all.bin values_3pow16.bin\n"); return 2; }
     init_tables();
     tbl = (unsigned char *)malloc(NCODE);
     if (!tbl) { printf("FAIL: out of memory\n"); return 1; }
-    f = fopen(argv[2], "rb");
-    if (!f) { printf("FAIL: cannot open value table %s\n", argv[2]); return 1; }
+    f = fopen(table_path, "rb");
+    if (!f) { printf("FAIL: cannot open value table %s\n", table_path); return 1; }
     if (fread(tbl, 1, NCODE, f) != NCODE || fgetc(f) != EOF) { printf("FAIL: value table is not exactly %ld bytes\n", (long)NCODE); fclose(f); return 1; }
     fclose(f);
-    f = fopen(argv[1], "rb");
-    if (!f) { printf("FAIL: cannot open orbit file %s\n", argv[1]); return 1; }
+    f = fopen(orbits_path, "rb");
+    if (!f) { printf("FAIL: cannot open orbit file %s\n", orbits_path); return 1; }
     while ((got = fread(rec, 1, 8, f)) == 8) {
         long id = (long)rec[0] | ((long)rec[1] << 8) | ((long)rec[2] << 16) | ((long)rec[3] << 24), x = id;
         unsigned bm = 0, wm = 0; int p, k;
@@ -44,6 +55,11 @@ int main(int argc, char **argv) {
     if (got != 0) { printf("FAIL: orbit file ends with a truncated record of %ld bytes\n", (long)got); return 1; }
     if (bad_id) { printf("FAIL: %ld orbit records with an out-of-range position id\n", bad_id); return 1; }
     if (n == 0 || in_domain == 0) { printf("FAIL: no orbit with |A| <= 8 was checked\n"); return 1; }
+    if (!allow_partial && (n != EXPECTED_ORBITS || in_domain != EXPECTED_IN_DOMAIN)) {
+        printf("FAIL: expected %ld orbits (%ld with |A| <= 8), got %ld (%ld); pass --allow-partial for a subset\n",
+               EXPECTED_ORBITS, EXPECTED_IN_DOMAIN, n, in_domain);
+        return 1;
+    }
     if (mismatch || t6_internal_errors) { printf("FAIL\n"); return 1; }
     printf("PASS\n");
     return 0;

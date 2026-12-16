@@ -128,13 +128,14 @@ def main():
             out[label] = dict(candidates=len(cand), universe_positions=uw,
                               greedy_cover_positions={str(k): v for k, v in cum.items() if k != "all_picks"},
                               greedy_cover_share={str(k): round(v / uw, 4) for k, v in cum.items() if k != "all_picks"},
+                              greedy_cover_pct_1dp={str(k): round(100.0 * v / uw, 1) for k, v in cum.items() if k != "all_picks"},
                               picks_until_exhausted=cum["all_picks"][0], cover_when_exhausted=round(cum["all_picks"][1] / uw, 4),
                               largest_single=round(picks[0][1] / uw, 5) if picks else 0)
             if label == "actual":
                 out["top10"] = [dict(template=describe(t), cells=size_of(t), gain_positions=g, orbits=len(S[t]),
                                      value="mover WIN" if orb[S[t][0]][3] else "mover LOSE") for t, g in picks[:10]]
         res[name] = out
-        print(name, json.dumps({k: out[k]["greedy_cover_share"] for k in ("actual", "shuffled")}), flush=True)
+        print(name, json.dumps({k: out[k]["greedy_cover_pct_1dp"] for k in ("actual", "shuffled")}), flush=True)
 
     block("all_ranks_5_7", lambda t: True)
     for r in (5, 6, 7):

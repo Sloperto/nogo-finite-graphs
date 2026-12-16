@@ -4,8 +4,9 @@
 
 Companion repository of the paper
 
-> Sang-Seok Lee, *NoGo on finite graphs: active-vacancy reduction, bounded-horizon endgames,
-> and certified solutions of the 4x4 board*.
+> Sang-Seok Lee ([ORCID 0009-0005-0922-4689](https://orcid.org/0009-0005-0922-4689)), *NoGo on
+> finite graphs: active-vacancy reduction, bounded-horizon endgames, and certified solutions of the
+> 4x4 board*.
 
 It contains the certificates and verifiers of the weak and the strong solution of 4x4 NoGo, the
 Lean 4 formal proofs of both solutions, the solver and diagnostic scripts behind the computational
@@ -42,11 +43,11 @@ what the two proofs need.
   sources of the hand-proved theorems (`theorems/`), the diagnostic reports R01-R06 (`reports/`),
   and the build reports, benchmarks and development scripts of the Lean package.  They are
   preserved at the Git tag `v1.0-artifacts`.
-- `paper/main.tex` is the source of version 1.1-rc10 of the paper.  Both plain-text certificates
+- `paper/main.tex` is the source of version 1.1-rc11 of the paper.  Both plain-text certificates
   (`certificate.txt`) and all 676 `.lean` source files are byte for byte those of tag
   `v1.1-artifacts` (commit `0ad711e397a1`); the hardened verifiers (`verify_weak4.py`,
   `verify_strong4.c`), expanded mutation tests, documentation, CI workflow and Lean audit scripts
-  are maintained on `main` at the commit of this release (Appendix A of the paper).
+  are maintained on `main` (Appendix A of the paper).
 
 ## Verifying the certificates
 
@@ -117,6 +118,7 @@ python check_nanoda.py          # independent external Rust kernel check (nanoda
 python check_axioms.py Weak4 nogo4x4_weak_solution
 lake build NoGo4.StrongSound
 python check_axioms.py NoGo4.StrongSound NoGo4.wins_not_loses NoGo4.value_iff
+python audit_tokens.py --selftest
 python audit_tokens.py
 ```
 
@@ -199,17 +201,19 @@ occurrence outside comments (one in the raw text: the word "axiom" in a comment)
   above; both verifiers (the weak one also under `python3 -O`) and all 39 mutation tests (15 weak,
   24 strong); the minimality check of the 836-node strategy; regeneration of `Weak4/`
   and `Strong4/` from the certificates with a clean-tree check; `verify_strong4.c` and
-  `tools/oracle4.c` compile without warnings; the solver's result for the empty board.
+  `tools/oracle4.c` compile without warnings; the solver's result for the empty board, bad-`MAXRANK`
+  rejection, and the Section 6.3 rank-6 colliding-pair check (`tools/r05_features.py --pair`).
 - `lean-weak4-and-audit`: `lake build NoGo4 Weak4 NoGo4.StrongSound` with the toolchain of
   `lean/lean-toolchain` (logging tool versions and binary SHA-256 digests), the fresh C++ kernel
   replay `lake env leanchecker --fresh Weak4`, the independent external Rust kernel check
   `python3 check_nanoda.py` (`nanoda_bin`), the pinned-type and axiom checks of
-  `nogo4x4_weak_solution` and of `NoGo4.wins_not_loses` and `NoGo4.value_iff`, the 13-token audit,
+  `nogo4x4_weak_solution` and of `NoGo4.wins_not_loses` and `NoGo4.value_iff`, the 13-token audit
+  (including `--selftest` comment-boundary regression tests),
   and the SHA-256 hashes and line counts of the specification files.
-- `lean-strong4` (only when started by hand, `workflow_dispatch` with the input `build_strong4`):
+- `lean-strong4` (opt-in manual job only, `workflow_dispatch` with `build_strong4=true`):
   the full build of `Strong4`, the kernel replay `lake env leanchecker --fresh Strong4`, the
   pinned-type and axiom checks of its theorems and of `NoGo4.wins_not_loses` and `NoGo4.value_iff`,
-  and the 13-token audit (`audit_tokens.py`).
+  and the 13-token audit (`audit_tokens.py --selftest` and `audit_tokens.py`).
   Run 47501247582 of this job (commit `eeb08ea9601b`, 5 December 2026, `ubuntu-latest`) passed:
   the build took 54 minutes 13 seconds and `lake env leanchecker --fresh Strong4` 1 hour 58 minutes
   14 seconds (2 hours 52 minutes 37 seconds for the whole job).

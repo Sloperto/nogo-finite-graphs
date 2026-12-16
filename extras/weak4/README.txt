@@ -1,3 +1,6 @@
+[Historical v0.7 note: the remark below that the minimum number of rows remains open is
+superseded for the Section 7.2 certificate format by extras/weak4/min836/ (minimum 836).]
+
 A smaller White strategy witness for 4 × 4 NoGo
 
 The supplied file has 836 reachable decision rows under square symmetries.

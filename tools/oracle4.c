@@ -18,6 +18,7 @@
  * The position id is sum b[p] * 3^p over p = r*4+c, with b[p] = 0 empty, 1 Black, 2 White.
  * Exit status 1 on a bad token, an illegal move, or an I/O error.
  */
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -113,7 +114,13 @@ int main(int argc, char **argv) {
         /* --dump out.bin maxrank : one record per D8 orbit of R with rank<=maxrank
          * record = int32 id(canonical=min) , uint8 rank, uint8 code(1 W,2 L nonterminal,3 L terminal),
          *          uint8 orbit_size, uint8 oneply(mover has a legal move to a terminal child) */
-        int maxrank = atoi(argv[3]);
+        char *end = NULL;
+        errno = 0;
+        long mr = strtol(argv[3], &end, 10);
+        if (argv[3][0] == '\0' || *end != '\0' || errno != 0 || mr < 0 || mr > N) {
+            printf("BAD MAXRANK %s\n", argv[3]); return 1;
+        }
+        int maxrank = (int)mr;
         int perm[8][N];
         for (int g = 0; g < 8; g++) for (int p = 0; p < N; p++) {
             int r = p / 4, c = p % 4, rr, cc;

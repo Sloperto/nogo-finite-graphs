@@ -108,12 +108,14 @@ jobs:
           git status --porcelain -- lean/
           test -z "$(git status --porcelain -- lean/)"
 
-      - name: Solver - compile without warnings and solve the 4x4 board
+      - name: Solver - compile without warnings, solve 4x4, and check diagnostic contracts
         if: ${{ !cancelled() }}
         run: |
           gcc -O2 -Wall -Wextra -Werror -o oracle4 tools/oracle4.c
           ./oracle4 | tee oracle4.log
           grep -qx 'R=5820817 W=3823582 L=1997235 root=LOSE' oracle4.log
+          if ./oracle4 --dump /tmp/bad_orbits.bin oops >/dev/null 2>&1; then echo "oracle4 accepted bad MAXRANK"; exit 1; fi
+          python3 -B tools/r05_features.py --pair
 
   lean-weak4-and-audit:
     runs-on: ubuntu-latest
@@ -158,6 +160,7 @@ jobs:
       - name: Token audit and specification integrity
         working-directory: lean
         run: |
+          python3 audit_tokens.py --selftest
           python3 audit_tokens.py
           sha256sum --check --strict <<'EOF'
           5d94c6790066ec51f0fe3ea5e60fcb7887a15487c5e7627ed343ad6d50d420c9  NoGo4/Spec.lean
@@ -201,4 +204,6 @@ jobs:
 
       - name: Token audit
         working-directory: lean
-        run: python3 audit_tokens.py
+        run: |
+          python3 audit_tokens.py --selftest
+          python3 audit_tokens.py

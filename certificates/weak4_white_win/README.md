@@ -101,11 +101,14 @@ when there is no error.
   script exits with status 0 exactly when all fifteen are rejected.  A file that is not valid
   UTF-8 is reported as an ordinary format error, without a Python traceback.
 - **Comparison with the solver** (`python selftest_against_oracle.py 12`, needs the solver's
-  tables): on 54,932 reachable positions with at most eight active vacancies (one symmetry class
-  in twelve) the `T6` value agrees with the table in every case; of 137 antisymmetric positions,
-  44 are won by pure mirroring, with no contradiction to the table.  The script exits with status 1
-  if a table is missing or truncated, if no position was checked, or on any mismatch or
-  contradiction.  This is a measurement made with the solver, not part of the verification.
+  tables): sampling every twelfth record of `orbits_all.bin` (60,750 of 728,998 records) before
+  filtering to at most eight active vacancies yields 54,932 positions, on all of which the `T6`
+  value agrees with the table; among the sampled records, 137 are antisymmetric, 44 are won by pure
+  mirroring, and there is no contradiction to the table.  The script checks framing (a table of
+  exact size 3^16, integral 8-byte orbit records, in-range ids) and in default mode requires the
+  full 728,998-orbit file (and the exact 54,932 / 137 / 44 counts at step 12; pass `--allow-partial`
+  to test a smaller subset), exiting with status 1 on any failure, mismatch or contradiction.  This
+  is a measurement made with the solver, not part of the verification.
 
 ## Reproduction
 

@@ -16,9 +16,22 @@ Output: data/r06_sym.json
 import json, os, subprocess, sys
 from collections import Counter, defaultdict
 from r06_common import load_orbits, decode, datum, local, relabel, dline
-from diag_lowrank import PERM, bits, pc
+from diag_lowrank import NB, PERM, bits, pc
 
 INVOL = [g for g in range(8) if all(PERM[g][PERM[g][p]] == p for p in range(16)) and any(PERM[g][p] != p for p in range(16))]
+ROT180_G = next(g for g in INVOL if all(PERM[g][p] == 15 - p for p in range(16)))
+
+
+def preserves_gamma(pts, sig):
+    """Return True iff the local involution sig is an automorphism of Gamma = G[A]."""
+    idx = {p: u for u, p in enumerate(pts)}
+    g_adj = [0] * len(pts)
+    for u, p in enumerate(pts):
+        for q in bits(NB[p]):
+            if q in idx:
+                g_adj[u] |= 1 << idx[q]
+    return all((g_adj[u] >> v & 1) == (g_adj[sig[u]] >> sig[v] & 1)
+               for u in range(len(pts)) for v in range(u + 1, len(pts)))
 
 
 def swap_involutions(n, SB, SW, TB, TW, maxfix=1, cap=200):
@@ -52,42 +65,66 @@ def swap_involutions(n, SB, SW, TB, TW, maxfix=1, cap=200):
 
 def main():
     recs = [r for r in load_orbits() if r[1] <= 7]
-    jobs = []            # (rep index, kind, nfix, line)
+    cap = 200
+    max_candidates = 0
+    cap_hit = False
+    nongeo_gamma_preserved = 0
+    nongeo_gamma_violated = 0
+    jobs = []            # (rep index, kind, k, sig)
     info = []
     lines = []
     for i, rank, code, osz in recs:
         bm, wm = decode(i)
         n, S, F, T, mover, pts = local(datum(bm, wm))
         if n < 9: continue
+        idx = {p: u for u, p in enumerate(pts)}
         geo = set()
+        geo_sigs = {}
         for g in INVOL:
             if sum(1 << PERM[g][p] for p in bits(bm)) == wm:
-                geo.add(sum(1 for p in pts if PERM[g][p] == p))
-        rec = dict(rank=rank, code=1 if code == 1 else 2, osz=osz, n=n, mover=mover, geo=geo, key=set(), full=set(), t8=set(), ok_full=set(), ok_t8=set())
+                nfix = sum(1 for p in pts if PERM[g][p] == p)
+                geo.add(nfix)
+                geo_sigs[tuple(idx[PERM[g][p]] for p in pts)] = (g, nfix)
+        rec = dict(rank=rank, code=1 if code == 1 else 2, osz=osz, n=n, mover=mover, geo=geo,
+                   geo_sigs=geo_sigs, key=set(), full=set(), t8=set(), ok_full=set(), ok_t8=set(),
+                   full_sigs=set(), ok_full_sigs=set())
         ri = len(info); info.append(rec)
         fam = [set(F[0]), set(F[1])]
-        for sig in swap_involutions(n, S[0], S[1], T[0], T[1]):
+        cands = swap_involutions(n, S[0], S[1], T[0], T[1], cap=cap)
+        if len(cands) > max_candidates: max_candidates = len(cands)
+        if len(cands) >= cap: cap_hit = True
+        for sig in cands:
             k = sum(1 for v in range(n) if sig[v] == v)
             rec["key"].add(k)
             m = 1 - mover if k == 0 else mover           # mirror player
             im = [{relabel(R, sig) for R in fam[0]}, {relabel(R, sig) for R in fam[1]}]
             if im[0] == fam[1]:
                 rec["full"].add(k)
-                jobs.append((ri, "full", k)); lines.append(dline(n, mover, T, S, F, sig))
+                rec["full_sigs"].add(sig)
+                if sig not in geo_sigs:
+                    if preserves_gamma(pts, sig):
+                        nongeo_gamma_preserved += osz
+                    else:
+                        nongeo_gamma_violated += osz
+                jobs.append((ri, "full", k, sig)); lines.append(dline(n, mover, T, S, F, sig))
             elif im[1 - m] <= fam[m]:                    # sig(F_opponent) ⊆ F_mirror-player
                 rec["t8"].add(k)
                 FA = [None, None]; FA[m] = sorted(im[1 - m]); FA[1 - m] = F[1 - m]
-                jobs.append((ri, "t8", k)); lines.append(dline(n, mover, T, S, FA, sig))
+                jobs.append((ri, "t8", k, sig)); lines.append(dline(n, mover, T, S, FA, sig))
                 FB_ = [None, None]; FB_[m] = F[m]; FB_[1 - m] = sorted(im[m])
-                jobs.append((ri, "t8", k)); lines.append(dline(n, mover, T, S, FB_, sig))
+                jobs.append((ri, "t8", k, sig)); lines.append(dline(n, mover, T, S, FB_, sig))
+    assert not cap_hit, "swap_involutions hit search cap %d" % cap
+    assert nongeo_gamma_violated == 0, "non-geometric full symmetry violated Gamma on %d positions" % nongeo_gamma_violated
     exe = "./r06solve" if os.path.exists("./r06solve") else "./r06solve.exe"
     out = subprocess.run([exe], input="\n".join(lines) + "\n", capture_output=True, text=True).stdout.split()
     assert len(out) == len(jobs)
     contradictions = 0
-    for (ri, kind, k), r in zip(jobs, out):
+    for (ri, kind, k, sig), r in zip(jobs, out):
         if r == "1":
             rec = info[ri]
             rec["ok_full" if kind == "full" else "ok_t8"].add(k)
+            if kind == "full":
+                rec["ok_full_sigs"].add(sig)
             if rec["code"] != (2 if k == 0 else 1): contradictions += 1
 
     def tally(sel):
@@ -98,23 +135,31 @@ def main():
                     if k in r[name] and sel(r): c[f"{name}_{k}fix"] += r["osz"]; o[f"{name}_{k}fix"] += 1
             if sel(r):
                 c["positions"] += r["osz"]; o["positions"] += 1
-                if r["ok_full"]: c["decided_by_full_symmetry"] += r["osz"]; o["decided_by_full_symmetry"] += 1
-                if r["ok_full"] and not (r["ok_full"] & r["geo"]): c["decided_nongeometric"] += r["osz"]; o["decided_nongeometric"] += 1
+                if r["ok_full"]:
+                    c["decided_by_full_symmetry"] += r["osz"]; o["decided_by_full_symmetry"] += 1
+                    if all(sig in r["geo_sigs"] and r["geo_sigs"][sig][0] == ROT180_G for sig in r["ok_full_sigs"]):
+                        c["decided_by_rot180"] += r["osz"]; o["decided_by_rot180"] += 1
+                if any(sig not in r["geo_sigs"] for sig in r["ok_full_sigs"]):
+                    c["decided_nongeometric"] += r["osz"]; o["decided_nongeometric"] += 1
                 if r["ok_t8"] and not r["ok_full"]: c["decided_only_via_T8"] += r["osz"]; o["decided_only_via_T8"] += 1
-                if r["full"] and not r["geo"]: c["full_symmetric_nongeometric"] += r["osz"]; o["full_symmetric_nongeometric"] += 1
+                if any(sig not in r["geo_sigs"] for sig in r["full_sigs"]):
+                    c["full_symmetric_nongeometric"] += r["osz"]; o["full_symmetric_nongeometric"] += 1
                 if r["key"]: c["any_key_symmetry"] += r["osz"]; o["any_key_symmetry"] += 1
                 if r["full"]: c["any_full_symmetry"] += r["osz"]; o["any_full_symmetry"] += 1
                 if r["t8"]: c["any_T8_reachable_symmetry"] += r["osz"]; o["any_T8_reachable_symmetry"] += 1
         return dict(positions=dict(sorted(c.items())), d8_orbits=dict(sorted(o.items())))
 
-    res = dict(mirror_jobs=len(jobs), contradictions_with_oracle=contradictions, all=tally(lambda r: True),
+    res = dict(mirror_jobs=len(jobs), contradictions_with_oracle=contradictions,
+               max_key_involutions=max_candidates, search_cap=cap, cap_hit=cap_hit,
+               nongeo_gamma_preserved=nongeo_gamma_preserved, nongeo_gamma_violated=nongeo_gamma_violated,
+               all=tally(lambda r: True),
                by_rank={rk: tally(lambda r, rk=rk: r["rank"] == rk) for rk in range(8)})
     json.dump(res, open("../data/r06_sym.json", "w"), indent=1)
     print(json.dumps(res["all"], indent=1))
     for rk in range(8):
         p = res["by_rank"][rk]["positions"]
-        print(rk, {k: p.get(k, 0) for k in ("positions", "any_key_symmetry", "any_full_symmetry", "decided_by_full_symmetry", "decided_nongeometric", "any_T8_reachable_symmetry", "decided_only_via_T8")})
-    print("contradictions", contradictions)
+        print(rk, {k: p.get(k, 0) for k in ("positions", "any_key_symmetry", "any_full_symmetry", "decided_by_full_symmetry", "decided_by_rot180", "decided_nongeometric", "any_T8_reachable_symmetry", "decided_only_via_T8")})
+    print("max_key_involutions", max_candidates, "cap_hit", cap_hit, "nongeo_gamma_preserved", nongeo_gamma_preserved, "contradictions", contradictions)
 
 
 if __name__ == "__main__":

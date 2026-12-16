@@ -13,7 +13,7 @@ audited theorem.  The script prints, per token, the number of occurrences in the
 number outside comments, and exits with status 1 unless the number outside comments is 0 for every
 token.
 
-Usage: python audit_tokens.py [-v]        (-v lists every raw occurrence)
+Usage: python audit_tokens.py [-v] [--selftest]   (-v lists every raw occurrence; --selftest runs parser regression tests)
 """
 import os, re, sys
 
@@ -26,10 +26,14 @@ WORD = {t: re.compile(r"(?<![A-Za-z0-9_'])" + re.escape(t) + r"(?![A-Za-z0-9_'])
 
 def strip_comments(s):
     """Replace Lean comments by blanks: line comments `-- ...` and nested block comments `/- ... -/`
-    (doc comments included).  String literals are kept, and comment markers inside them are ignored."""
+    (doc comments included).  A top-level block comment emits a separating space and keeps newlines so
+    adjacent tokens cannot merge and line numbers remain accurate.  String literals are kept, and
+    comment markers inside them are ignored."""
     out, i, n, depth = [], 0, len(s), 0
     while i < n:
         if s.startswith("/-", i):
+            if depth == 0:
+                out.append(" ")
             depth += 1; i += 2
         elif depth and s.startswith("-/", i):
             depth -= 1; i += 2
@@ -42,13 +46,35 @@ def strip_comments(s):
             j = i + 1
             while j < n and s[j] != '"':
                 j += 2 if s[j] == "\\" else 1
-            out.append(s[i:j + 1]); i = j + 1
+            out.append(s[i:min(j + 1, n)]); i = j + 1
         else:
             out.append(s[i]); i += 1
     return "".join(out)
 
 
+def selftest():
+    cases = [
+        ("block comment between tokens", "theorem t : True := by/- x -/sorry", {"sorry": 1}),
+        ("nested block comment between tokens", "theorem t : True := by/- a /- b -/ c -/sorry", {"sorry": 1}),
+        ("doc comment before token", "theorem t : True := by/-- doc -/native_decide", {"native_decide": 1}),
+        ("token truly inside block comment", "theorem t : True := by /- sorry -/ trivial", {"sorry": 0}),
+        ("quoted comment markers before token", 'def s := "/- not a comment -/"\ntheorem t := sorry', {"sorry": 1}),
+        ("line comment then token on next line", "theorem t : True := by -- sorry\n  admit", {"sorry": 0, "admit": 1}),
+    ]
+    for label, src, expected in cases:
+        stripped = strip_comments(src)
+        for tok, want in expected.items():
+            got = len(WORD[tok].findall(stripped))
+            if got != want:
+                print("SELFTEST FAIL (%s): token %s got %d, expected %d (stripped=%r)" % (label, tok, got, want, stripped))
+                return 1
+    print("selftest: PASS (%d cases)" % len(cases))
+    return 0
+
+
 def main():
+    if "--selftest" in sys.argv[1:]:
+        return selftest()
     verbose = "-v" in sys.argv[1:]
     files = []
     for dp, dn, fn in os.walk(HERE):
