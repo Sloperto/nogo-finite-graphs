@@ -154,13 +154,16 @@ Notes on individual scripts:
   Observation 6.4 reports its entry `templates_small(stones<=5, windows<=9)` (57 templates covering
   at least two nodes, 394 left single).  `ADOPTED` is the 741-position kernel of the R05 report
   named in the script header.
-- `r06_sym.py` asserts that `swap_involutions` never hits its search cap (`cap=200`, observed
-  maximum 3), directly verifies `Gamma`-preservation on every non-geometric full-symmetry match, and
-  checks every successful mirror involution against the actual induced geometric half-turn
-  permutation rather than fixed-point counts alone.
+- `r06_sym.py` verifies `orbits_all.bin` framing and SHA-256 plus full coverage of all 70,036 open
+  representatives (557,841 positions) in default mode (pass `--allow-partial` for a non-empty
+  subset), checks that `swap_involutions` never hits its search cap (`cap=200`, observed maximum 3),
+  directly verifies `Gamma`-preservation on every non-geometric full-symmetry match, checks every
+  successful mirror involution against the actual induced geometric half-turn permutation, checks
+  solver exit status and binary output tokens, and writes `../data/r06_sym.json` only after all
+  guards (including zero contradictions) pass.
 - The rank-6 pair of Section 6.3, `..../.W../B.WB/BW..` and `..../.W../W.WB/BB..`, has position
   ids 43099 and 43177 (lines 9573 and 9583 of `certificates/strong4_full/certificate.txt`); run
-  `python3 r05_features.py --pair` (stdlib only) to verify directly that both share the same legal
+  `python3 -O r05_features.py --pair` (stdlib only) to verify directly that both share the same legal
   mask (64,812; all 10 vacancies legal for both colours) and identical 51-entry feature vectors.
 
 ### Random general-graph instances (Obs. 6.2)

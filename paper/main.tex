@@ -1,5 +1,5 @@
 % !TEX program = pdflatex
-% Version 1.1-rc12
+% Version 1.1
 \documentclass[11pt,reqno]{amsart}
 
 \usepackage[margin=1in]{geometry}
@@ -70,7 +70,7 @@
 \address{Independent Researcher}
 \email{flowremmy@gmail.com}
 \urladdr{https://orcid.org/0009-0005-0922-4689}
-\date{December 17, 2026}
+\date{December 23, 2026}
 
 \begin{abstract}
 NoGo is the two-player placement game on a graph in which a move is legal if, after it,
@@ -83,9 +83,10 @@ data, prove a monotonicity theorem for ``blockers'' that extends to regions the 
 enter, and characterise when mirroring strategies fail.
 
 On the $4\times4$ board, $5{,}262{,}976$ of the $5{,}820{,}817$ reachable positions ($90.4\%$) have
-at most eight active vacancies, and no structural family tested in
-Section~\ref{sec:obstructions} decides all $557{,}841$ remaining open positions ($70{,}036$ symmetry
-classes).  We give plain-text certificates for the weak solution (the second player wins; $935$
+at most eight active vacancies; none of the short rules tested in Section~\ref{sec:obstructions}
+covers all $557{,}841$ remaining open positions ($70{,}036$ symmetry classes), and two reachable
+rank-$6$ positions show that even both legal-move sets together with our $51$ static features do not
+determine the outcome.  We give plain-text certificates for the weak solution (the second player wins; $935$
 White decision nodes) and for the strong solution (the value of every reachable position), checked
 one ply at a time above the eight-active-vacancy horizon by separate verifiers that read no external
 table of values.  For the $4\times4$ board only, the weak solution is re-proved in the Lean~4 kernel, without
@@ -162,8 +163,10 @@ paper contributes:
 \item[(a)] a structure theory of NoGo on arbitrary finite simple graphs
 (Sections~\ref{sec:reduction}--\ref{sec:mirror});
 \item[(b)] measurements showing how far this theory reaches on the $4\times4$ board and showing that
-no structural property or feature family tested in Section~\ref{sec:obstructions}
-decides all \emph{open} positions outside its reach, those with at least nine active vacancies;
+none of the short rules tested in Section~\ref{sec:obstructions} covers all \emph{open} positions
+outside its reach (those with at least nine active vacancies), while two reachable rank-$6$
+positions show that even both legal-move sets together with our $51$ static features do not
+determine the outcome;
 \item[(c)] certificates of the weak solution ($935$ decision nodes) and of a complete strong solution
 ($70{,}036$ symmetry classes together with Theorem~\ref{thm:eight}) of the $4\times4$ board,
 checked by separate verifiers under the restrictions of Section~\ref{ss:principle}, and formal
@@ -234,11 +237,11 @@ datum satisfying an obvious normalisation is realised by a position with at most
 
 \emph{Bounded-horizon endgames (Section~\ref{sec:endgame}).}
 For every state, with any number of active vacancies, the labels of all moves in all end states with
-at most three remaining active vacancies are given by closed formulas
-(Theorem~\ref{thm:shadowcover}).  This is not the same as the last three plies of every game, since a
+at most three remaining active vacancies are given by closed formulas (the terminal case,
+Lemma~\ref{lem:TL1} and Theorem~\ref{thm:shadowcover}).  This is not the same as the last three plies of every game, since a
 game may end with more active vacancies left: on the star $K_{1,4}$, after a black stone on the
 centre White has no legal move, while all four leaves are still legal for Black.  With four
-vacancies left, the mover loses exactly when the opponent's replies cover the mover's legal moves by
+unoccupied points of the initial active set left, the mover loses exactly when the opponent's replies cover the mover's legal moves by
 isolated vertices of graphs on three points (Theorem~\ref{thm:isocover}).  For arbitrary $n=|A(P)|$,
 iterating a shadow operator above level~$3$ yields a complete strong rule over unordered placements
 (Theorem~\ref{thm:eight}(1)--(5)), and when $n\le 8$ all decisions are determined by a signature of
@@ -2581,7 +2584,7 @@ contained in that after $b$ (both excluding $\{a,b\}$).\par
 \textsuperscript{c}\,Folds stratified by outcome, with position weights; scikit-learn trees
 (\texttt{random\_state}~$0$), recomputed with Python~3.11.4, NumPy~2.4.4, scikit-learn~1.6.1.\par
 \textsuperscript{d}\,Data $D(P)$ up to isomorphism; keys consist of both support graphs, both safe
-sets and the mover, and $90.1\%$ of key classes contain a single datum.  On the $72.9\%$ of residual
+sets and the mover, up to simultaneous relabelling of the active points, and $90.1\%$ of key classes contain a single datum.  On the $72.9\%$ of residual
 positions whose winner survives emptying the winner's blockers, Theorem~\ref{thm:blocker} implies
 that discarding the loser's blockers as well preserves the winner.\par
 \textsuperscript{e}\,For a fixed rank and up to symmetry, either a set of $2$--$6$ coloured stones
@@ -2617,8 +2620,8 @@ the format of Section~\ref{sec:cert}, this strategy is accepted without errors b
 \end{observation}
 
 \subsection{Discussion}
-None of the structural families tested in Table~\ref{tab:levers} supplies a rule covering the entire
-residual.  In fact, the outcome on open boards is not determined even by the combination of both
+None of the short rules tested in Table~\ref{tab:levers} covers all $557{,}841$ open positions.
+In fact, the outcome on open boards is not determined even by the combination of both
 full legal-move sets and all $51$ static features of \file{tools/r05\_features.py}, as shown by two
 reachable rank-$6$ open positions (Black to move) that differ only by exchanging the stones at
 \texttt{a2} and~\texttt{b1}:
@@ -2653,7 +2656,8 @@ positions \texttt{..../..../..../BWWB} (strong certificate line~$262$, Black win
 \texttt{..../..../..../WBBW} (line~$263$, Black loses), Black to move, have the same twelve active
 vacancies, no safe points and the same support graphs (the grid on rows $2$--$4$), and differ only
 in the colours of the blockers $\{\texttt{a2}\}$, $\{\texttt{d2}\}$, $\{\texttt{b2},\texttt{c2}\}$.  Over the whole residual, predicting the value
-from the key alone (both support graphs, both safe sets and the mover) is correct on at most
+from the key alone (both support graphs, both safe sets and the mover, up to simultaneous
+relabelling of the active points) is correct on at most
 $537{,}741/557{,}841$ positions ($96.40\%$, an in-sample ceiling): $2{,}109$ of the $59{,}986$ keys
 carry both values.  For support graphs and safe points, the two-sided part of the data, no
 unconditional monotonicity holds (Remark~\ref{rem:nonmono}; compare Theorem~\ref{thm:ext-mono}).  Sub-configuration templates score
@@ -3113,11 +3117,9 @@ expanded record combines White's move with all Black replies, and the $12$ \text
 decision nodes sit at rank~$5$, and their targets after White's move sit at rank~$6$ with ten
 active vacancies (five canonical classes), discharged by the layered mirror-reachability check of
 Theorem~\ref{thm:reach}.
-Unlike search-based game solutions whose solver code remains in the trusted base
-(as for checkers~\cite{Schaeffer2007}), witness verification in a proof assistant separates search
-from checking and discharges every check inside the kernel.  We accordingly re-verify both
-certificates in Lean~4~\cite{deMouraUllrich2021} by kernel reduction, without
-\texttt{native\_decide}.  The development is in the directory \file{lean/} of the repository.
+We re-verify both certificates in Lean~4~\cite{deMouraUllrich2021} by kernel reduction, without
+\texttt{native\_decide}, discharging every check inside the kernel; the development is in the
+directory \file{lean/} of the repository.
 
 \emph{Setting and specification.}  The formalisation uses Lean~4.35.0 with Lake~5.0.0 and no external
 packages (in particular, not Mathlib).  The author's workstation builds ran one Lean process at a
@@ -3196,7 +3198,7 @@ theorem nogo4x4_weak_solution : NoGo4.WeakSolution4x4
 \end{verbatim}
 and \texttt{\#print axioms} reports \texttt{[propext, Classical.choice, Quot.sound]}.  Building
 \file{NoGo4/} and \file{Weak4/} from scratch takes about $3$ minutes on a single core, with a peak
-memory of $446$\,MiB ($2^{20}$ bytes) for the process tree (exact measurements in
+memory of $446$\,MiB ($1\,\mathrm{MiB}=2^{20}$ bytes) for the process tree (exact measurements in
 Appendix~\ref{app:repro}).  Its exported proof term ($9{,}817$ declarations, $25.6$\,MiB via
 \texttt{leanexport}~3.1.0) is also accepted with no error by
 the independent Rust typechecker \texttt{nanoda\_bin}~0.4.19 (distributed with the Lean~4.35.0
@@ -3389,9 +3391,10 @@ in \file{extras/weak4/}).
 \emph{Competing interests.}  The author declares no competing interests.
 
 \emph{Code and data availability.}  The certificates, the verifiers, the Lean development and the
-diagnostic scripts are available in the repository
-\url{https://github.com/Sloperto/nogo-finite-graphs}; Appendix~\ref{app:repro} describes its layout
-and how to reproduce the results.
+diagnostic scripts are hosted on GitHub at
+\url{https://github.com/Sloperto/nogo-finite-graphs} (release tag~\texttt{v1.1}) and archived
+permanently on Zenodo at \href{https://doi.org/10.5281/zenodo.25543734}{doi:10.5281/zenodo.25543734};
+Appendix~\ref{app:repro} describes the layout and how to reproduce the results.
 
 \clearpage
 \appendix
@@ -3402,7 +3405,8 @@ and how to reproduce the results.
 
 The accompanying repository is
 \begin{center}
-\url{https://github.com/Sloperto/nogo-finite-graphs}
+\url{https://github.com/Sloperto/nogo-finite-graphs}\qquad
+(\href{https://doi.org/10.5281/zenodo.25543734}{doi:10.5281/zenodo.25543734})
 \end{center}
 Its contents fall into two layers.
 \begin{itemize}
@@ -3412,12 +3416,10 @@ Its contents fall into two layers.
 tag~\texttt{v1.1-artifacts} (commit~\texttt{0ad711e397a1}).
 \item The hardened verifiers (\file{verify\_weak4.py}, \file{verify\_strong4.c}) with their
 mutation tests and logs, the manuscript, the \file{README.md} files, the CI workflow, the
-self-checks and diagnostic programs, which now have stricter exit statuses, the new directory
-\file{extras/weak4/min836/}, and the Lean audit scripts (\file{audit\_tokens.py},
-\file{check\_axioms.py}, \file{check\_nanoda.py})
-are maintained on \texttt{main} (for instance, CI run \texttt{49713894043} at commit
-\texttt{318d8f0f9972} checked the hardened tooling and \file{Weak4} on version~1.1-rc11, and the
-present release commit pins the latest updates); Appendix~\ref{app:hashes} records the
+self-checks, the diagnostic scripts, \file{extras/weak4/min836/}, and the three Lean audit scripts
+(\file{audit\_tokens.py}, \file{check\_axioms.py} and \file{check\_nanoda.py}) are pinned by Git
+release tag~\texttt{v1.1} and archived on Zenodo under the DOI above with a release manifest
+recording the commit SHA, PDF digest and CI run links; Appendix~\ref{app:hashes} records the
 SHA-256 hashes of the certificates, the hardened verifiers, and the Lean specification files.
 \end{itemize}
 Table~\ref{tab:map} in Appendix~\ref{app:map} relates the working labels of the repository, such as
@@ -3500,31 +3502,25 @@ python check_axioms.py Strong4 nogo4x4_strong_solution \
     "nogo4x4_weak_solution_from_strong'" \
     NoGo4.wins_not_loses NoGo4.value_iff
 \end{verbatim}
-The scripts write the output of every stage to files in \file{budget\_logs/}.  On the author's
+Stage logs go to \file{budget\_logs/}.  On the author's
 workstation (Windows~10, Lean~4.35.0, Lake~5.0.0, \texttt{LEAN\_NUM\_THREADS=1}, December~2026),
 building \file{NoGo4} and \file{Weak4} from scratch took $164.3$ seconds (peak memory $446.4$\,MiB),
 and the sequential \file{Strong4} stages took $9{,}607.8$ seconds in all (including $45$ seconds for
-the three optional early gate stages \texttt{s2\_gate\_E5}, \texttt{s2\_gate\_E7} and
-\texttt{s2\_gate\_L8} in \file{strong4\_stages/}, which are not required for the final \file{Strong4}
-build; maximal peak memory $1{,}126.8$\,MiB, $521.3$\,MiB on disk).  The scripts are not needed for
-the proofs themselves: \texttt{lake build} builds the default
-targets \file{NoGo4} and \file{Weak4}, and \texttt{lake build Strong4} (or \texttt{lake build} with
-the modules listed in a file of \file{strong4\_stages/}) builds the strong solution.  An interrupted
-build is resumed by running the same command again, since Lake skips the modules already built.
+the optional early gates \texttt{s2\_gate\_E5}, \texttt{s2\_gate\_E7}, \texttt{s2\_gate\_L8} in
+\file{strong4\_stages/}; maximal peak memory $1{,}126.8$\,MiB, $521.3$\,MiB on disk).  Directly,
+\texttt{lake build} builds \file{NoGo4} and \file{Weak4}, and \texttt{lake build Strong4} builds the
+strong solution (resumable if interrupted).
 The command \texttt{lake env leanchecker -{}-fresh} replays eligible declarations from the imported
-environment of the named module in a fresh instance of the same kernel (skipping \texttt{unsafe} and
-\texttt{partial} constants and admitting axioms as axioms) instead of trusting the compiled
-\file{.olean} files.  Configured for pushes to \texttt{main} and pull requests, the continuous integration workflow
-\file{.github/workflows/verify.yml} re-runs the hash and line-count checks (certificates, verifiers
-and Lean specification), both verifiers (the weak one also under \texttt{python3 -O}), all $39$
-mutation tests ($15$ weak, $24$ strong), the minimality check of Section~\ref{ss:weak},
-regeneration of the Lean modules from the certificates with a clean-tree check,
-\file{tools/oracle4.c}, the rank-$6$ pair check (\file{tools/r05\_features.py -{}-pair}), and the
-commands in the first part of the Lean block above, from \texttt{lake build} to
-\texttt{audit\_tokens.py}.  A separate opt-in manual job (\texttt{workflow\_dispatch} with
-\texttt{build\_strong4=true}) also builds \file{Strong4}, replays it with \texttt{leanchecker},
-checks the pinned types and axioms of its theorems and of the two exclusivity lemmas, and runs the
-token audit.
+environment in a fresh kernel instance (skipping \texttt{unsafe} and \texttt{partial} constants and
+admitting axioms as axioms) without trusting \file{.olean} files.
+The workflow \file{.github/workflows/verify.yml} triggers on pushes to \texttt{main} and pull
+requests, running the hash and line-count checks, both verifiers (the weak one also under
+\texttt{python3 -O}), all $39$ mutation tests ($15$ weak, $24$ strong), the $836$-node minimality check, Lean regeneration with a clean-tree
+check, \file{tools/oracle4.c}, the \texttt{-O} regressions on \file{tools/r05\_features.py} and
+\file{tools/r06\_sym.py}, and the first Lean block above (\texttt{lake build} through
+\texttt{audit\_tokens.py}).  A separate manual job (triggered via \texttt{workflow\_dispatch},
+\texttt{build\_strong4=true}) builds \file{Strong4}, replays it with \texttt{leanchecker}, checks
+the pinned theorem types and axioms, and runs the token audit.
 
 \clearpage
 %======================================================================
@@ -3807,7 +3803,7 @@ S.~Huntemann, Game values of strong placement games, preprint [math.CO], August 
 
 \bibitem{Moore2005}
 J.~Moore, Anti-Atari Go, \emph{Sensei's Library}, version~1, 1~April 2005
-(cited in~\cite{BurkeDaviesTennenhouse2026,Shan2013}).
+(cited in~\cite[ref.~12]{BurkeDaviesTennenhouse2026}; credited via M\"uller in~\cite[Section~4.1]{Shan2013}).
 
 \bibitem{UAlbertaNoGo}
 M.~M\"uller, Solving NoGo on small board sizes, University of Alberta, web page created

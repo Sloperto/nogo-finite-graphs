@@ -115,7 +115,42 @@ jobs:
           ./oracle4 | tee oracle4.log
           grep -qx 'R=5820817 W=3823582 L=1997235 root=LOSE' oracle4.log
           if ./oracle4 --dump /tmp/bad_orbits.bin oops >/dev/null 2>&1; then echo "oracle4 accepted bad MAXRANK"; exit 1; fi
-          python3 -B tools/r05_features.py --pair
+          python3 -O -B tools/r05_features.py --pair
+          python3 -O -B - <<'EOF'
+          import os, shutil, subprocess, sys, tempfile
+          sys.path.insert(0, "tools")
+          import r05_features as m
+          orig = m.board_features
+          for mode in ("prefix", "extend", "value"):
+              c = [0]
+              def fake(bm, wm, mode=mode, c=c):
+                  f, lb, lw = orig(bm, wm)
+                  c[0] += 1
+                  if c[0] == 2:
+                      if mode == "prefix": f = f[:-1]
+                      elif mode == "extend": f = f + [0]
+                      else: f = f[:-1] + [f[-1] + 1]
+                  return f, lb, lw
+              m.board_features = fake
+              try:
+                  m.check_rank6_pair()
+              except RuntimeError:
+                  pass
+              else:
+                  raise SystemExit("r05_features accepted %s under -O" % mode)
+          m.board_features = orig
+          with tempfile.TemporaryDirectory() as td:
+              os.makedirs(os.path.join(td, "data"))
+              os.makedirs(os.path.join(td, "tools"))
+              for fn in os.listdir("tools"):
+                  if fn.endswith(".py"):
+                      shutil.copy2(os.path.join("tools", fn), os.path.join(td, "tools", fn))
+              open(os.path.join(td, "data", "orbits_all.bin"), "wb").close()
+              r = subprocess.run([sys.executable, "-O", "-B", "r06_sym.py"], cwd=os.path.join(td, "tools"), capture_output=True)
+              if r.returncode == 0:
+                  raise SystemExit("r06_sym accepted empty orbits_all.bin under -O")
+          print("diagnostic -O regressions: PASS")
+          EOF
 
   lean-weak4-and-audit:
     runs-on: ubuntu-latest

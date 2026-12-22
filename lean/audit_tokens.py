@@ -24,11 +24,31 @@ TOKENS = ["sorry", "sorryAx", "admit", "axiom", "native_decide", "unsafe", "impl
 WORD = {t: re.compile(r"(?<![A-Za-z0-9_'])" + re.escape(t) + r"(?![A-Za-z0-9_'])") for t in TOKENS}
 
 
+def _char_literal_end(s, i):
+    """If s[i] starts a Lean character literal (not an identifier prime), return the index just past
+    its closing single quote; otherwise return -1."""
+    n = len(s)
+    if s[i] != "'" or (i > 0 and (s[i - 1].isalnum() or s[i - 1] in "_'\u00bb")):
+        return -1
+    if i + 2 < n and s[i + 1] not in ("\\", "'", "\n") and s[i + 2] == "'":
+        return i + 3
+    if i + 3 < n and s[i + 1] == "\\":
+        esc = s[i + 2]
+        if esc == "x" and i + 5 < n and s[i + 5] == "'":
+            return i + 6
+        if esc == "u" and i + 7 < n and s[i + 7] == "'":
+            return i + 8
+        if esc != "\n" and s[i + 3] == "'":
+            return i + 4
+    return -1
+
+
 def strip_comments(s):
     """Replace Lean comments by blanks: line comments `-- ...` and nested block comments `/- ... -/`
     (doc comments included).  A top-level block comment emits a separating space and keeps newlines so
-    adjacent tokens cannot merge and line numbers remain accurate.  String literals and guillemet-quoted
-    identifiers (`\u00ab...\u00bb`) are kept verbatim so comment markers inside them are ignored."""
+    adjacent tokens cannot merge and line numbers remain accurate.  String literals, character literals
+    and guillemet-quoted identifiers (`\u00ab...\u00bb`) are kept verbatim so comment markers inside them
+    are ignored.  Raises ValueError on an unclosed block comment, string literal, or quoted identifier."""
     out, i, n, depth = [], 0, len(s), 0
     while i < n:
         if s.startswith("/-", i):
@@ -42,17 +62,28 @@ def strip_comments(s):
             i += 1
         elif s[i] == "\u00ab":
             j = s.find("\u00bb", i + 1)
-            end = n if j < 0 else j + 1
-            out.append(s[i:end]); i = end
+            if j < 0:
+                raise ValueError("unclosed guillemet-quoted identifier")
+            out.append(s[i:j + 1]); i = j + 1
         elif s.startswith("--", i):
             j = s.find("\n", i); i = n if j < 0 else j
         elif s[i] == '"':
             j = i + 1
             while j < n and s[j] != '"':
                 j += 2 if s[j] == "\\" else 1
-            out.append(s[i:min(j + 1, n)]); i = j + 1
+            if j >= n:
+                raise ValueError("unclosed string literal")
+            out.append(s[i:j + 1]); i = j + 1
+        elif s[i] == "'":
+            end = _char_literal_end(s, i)
+            if end > 0:
+                out.append(s[i:end]); i = end
+            else:
+                out.append(s[i]); i += 1
         else:
             out.append(s[i]); i += 1
+    if depth != 0:
+        raise ValueError("unclosed block comment")
     return "".join(out)
 
 
@@ -67,6 +98,12 @@ def selftest():
         ("guillemet-quoted identifier containing --",
          "def \u00aba--b\u00bb : Nat := 1\ntheorem t : True := by\n  have h : Nat := \u00aba--b\u00bb; sorry",
          {"sorry": 1}),
+        ("character literal quote before line comment",
+         'def c : Char := \'"\' -- " /-\ntheorem t : True := by sorry',
+         {"sorry": 1}),
+        ("escaped character literal and identifier prime",
+         "def c' : Char := '\\\"' -- \" /-\ndef d : Char := '\\\\'\ntheorem t' : True := by sorry",
+         {"sorry": 1}),
     ]
     for label, src, expected in cases:
         stripped = strip_comments(src)
@@ -75,7 +112,18 @@ def selftest():
             if got != want:
                 print("SELFTEST FAIL (%s): token %s got %d, expected %d (stripped=%r)" % (label, tok, got, want, stripped))
                 return 1
-    print("selftest: PASS (%d cases)" % len(cases))
+    for label, bad_src in [
+        ("unclosed block comment", "theorem t := /- sorry"),
+        ("unclosed string literal", 'def s := "abc'),
+    ]:
+        try:
+            strip_comments(bad_src)
+        except ValueError:
+            pass
+        else:
+            print("SELFTEST FAIL (%s): expected ValueError" % label)
+            return 1
+    print("selftest: PASS (%d cases + 2 malformed checks)" % len(cases))
     return 0
 
 

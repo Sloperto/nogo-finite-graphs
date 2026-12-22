@@ -1,12 +1,15 @@
 # NoGo on finite graphs
 
 [![verify](https://github.com/Sloperto/nogo-finite-graphs/actions/workflows/verify.yml/badge.svg)](https://github.com/Sloperto/nogo-finite-graphs/actions/workflows/verify.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25543734.svg)](https://doi.org/10.5281/zenodo.25543734)
 
 Companion repository of the paper
 
 > Sang-Seok Lee ([ORCID 0009-0005-0922-4689](https://orcid.org/0009-0005-0922-4689)), *NoGo on
 > finite graphs: active-vacancy reduction, bounded-horizon endgames, and certified solutions of the
 > 4x4 board*.
+
+Archival snapshot of release v1.1 on Zenodo: <https://doi.org/10.5281/zenodo.25543734>.
 
 It contains the certificates and verifiers of the weak and the strong solution of 4x4 NoGo, the
 Lean 4 formal proofs of both solutions, the solver and diagnostic scripts behind the computational
@@ -43,11 +46,12 @@ what the two proofs need.
   sources of the hand-proved theorems (`theorems/`), the diagnostic reports R01-R06 (`reports/`),
   and the build reports, benchmarks and development scripts of the Lean package.  They are
   preserved at the Git tag `v1.0-artifacts`.
-- `paper/main.tex` is the source of version 1.1-rc12 of the paper.  Both plain-text certificates
+- `paper/main.tex` is the source of release v1.1 of the paper.  Both plain-text certificates
   (`certificate.txt`) and all 676 `.lean` source files are byte for byte those of tag
   `v1.1-artifacts` (commit `0ad711e397a1`); the hardened verifiers (`verify_weak4.py`,
   `verify_strong4.c`), expanded mutation tests, documentation, CI workflow and Lean audit scripts
-  are maintained on `main` (Appendix A of the paper).
+  are pinned at tag `v1.1` and archived permanently on Zenodo at
+  <https://doi.org/10.5281/zenodo.25543734> (Appendix A of the paper).
 
 ## Verifying the certificates
 
@@ -71,7 +75,11 @@ integration repeats them with the compiler of the current Ubuntu image.
 The verifiers and the mutation tests (`mutation_test.py` in each directory) read neither the
 solver's table of values nor any code in `tools/`.  The generators (`gen_weak4.py`,
 `gen_strong4.py`) and the comparisons with the solver do need the solver's tables.  Both generators
-reproduce the certificates byte for byte.
+reproduce the certificates byte for byte.  For the solver comparisons see
+`certificates/strong4_full/README.md` (all 658,962 eligible orbits across all 728,998 distinct
+canonical orbits) and `certificates/weak4_white_win/README.md` (at stride 12: 54,932 eligible boards
+for `T6`, and 137 antisymmetric board-involution pairs on 134 boards including 44 mirror wins on 44
+boards across the 60,750 sampled records; both checks are optional and not run in default CI).
 
 ### File hashes (SHA-256), release v1.1
 
@@ -202,7 +210,8 @@ occurrence outside comments (one in the raw text: the word "axiom" in a comment)
   24 strong); the minimality check of the 836-node strategy; regeneration of `Weak4/`
   and `Strong4/` from the certificates with a clean-tree check; `verify_strong4.c` and
   `tools/oracle4.c` compile without warnings; the solver's result for the empty board, bad-`MAXRANK`
-  rejection, and the Section 6.3 rank-6 colliding-pair check (`tools/r05_features.py --pair`).
+  rejection, and the Section 6.3 `-O` diagnostic regressions (`tools/r05_features.py --pair` and
+  `tools/r06_sym.py` empty-input guard).
 - `lean-weak4-and-audit`: `lake build NoGo4 Weak4 NoGo4.StrongSound` with the toolchain of
   `lean/lean-toolchain` (logging tool versions and binary SHA-256 digests), the fresh C++ kernel
   replay `lake env leanchecker --fresh Weak4`, the independent external Rust kernel check

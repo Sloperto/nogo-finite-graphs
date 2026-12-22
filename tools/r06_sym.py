@@ -13,10 +13,14 @@ For every residual D8 orbit:
                   (variant B) — both are lowerings for the mirror player — and the mirror strategy is run there.
 Output: data/r06_sym.json
 """
-import json, os, subprocess, sys
+import hashlib, json, os, subprocess, sys
 from collections import Counter, defaultdict
 from r06_common import load_orbits, decode, datum, local, relabel, dline
 from diag_lowrank import NB, PERM, bits, pc
+
+EXPECTED_ORBITS_SHA256 = "864fb1d8489faa13f67fe3194bdcb7f7ba0ab49989e597aa4ddcd16f53469661"
+EXPECTED_OPEN_ORBITS = 70036
+EXPECTED_OPEN_POSITIONS = 557841
 
 INVOL = [g for g in range(8) if all(PERM[g][PERM[g][p]] == p for p in range(16)) and any(PERM[g][p] != p for p in range(16))]
 ROT180_G = next(g for g in INVOL if all(PERM[g][p] == 15 - p for p in range(16)))
@@ -64,7 +68,16 @@ def swap_involutions(n, SB, SW, TB, TW, maxfix=1, cap=200):
 
 
 def main():
-    recs = [r for r in load_orbits() if r[1] <= 7]
+    allow_partial = "--allow-partial" in sys.argv[1:]
+    orbits_path = "../data/orbits_all.bin"
+    raw_orbits = open(orbits_path, "rb").read()
+    if len(raw_orbits) % 8 != 0:
+        raise RuntimeError("orbits_all.bin has truncated 8-byte record (%d bytes)" % len(raw_orbits))
+    if not allow_partial:
+        orb_sha = hashlib.sha256(raw_orbits).hexdigest()
+        if orb_sha != EXPECTED_ORBITS_SHA256:
+            raise RuntimeError("orbits_all.bin SHA-256 %s differs from expected %s (pass --allow-partial for a subset)" % (orb_sha, EXPECTED_ORBITS_SHA256))
+    recs = [r for r in load_orbits(orbits_path) if r[1] <= 7]
     cap = 200
     max_candidates = 0
     cap_hit = False
@@ -113,13 +126,22 @@ def main():
                 jobs.append((ri, "t8", k, sig)); lines.append(dline(n, mover, T, S, FA, sig))
                 FB_ = [None, None]; FB_[m] = F[m]; FB_[1 - m] = sorted(im[m])
                 jobs.append((ri, "t8", k, sig)); lines.append(dline(n, mover, T, S, FB_, sig))
+    total_open_pos = sum(r["osz"] for r in info)
+    if not info:
+        raise RuntimeError("no open (rank <= 7, |A| >= 9) orbit was loaded")
+    if not allow_partial and (len(info) != EXPECTED_OPEN_ORBITS or total_open_pos != EXPECTED_OPEN_POSITIONS):
+        raise RuntimeError("expected %d open orbits (%d positions), got %d (%d); pass --allow-partial for a subset" %
+                           (EXPECTED_OPEN_ORBITS, EXPECTED_OPEN_POSITIONS, len(info), total_open_pos))
     if cap_hit:
         raise RuntimeError("swap_involutions hit search cap %d" % cap)
     if nongeo_gamma_violated != 0:
         raise RuntimeError("non-geometric full symmetry violated Gamma on %d positions" % nongeo_gamma_violated)
     exe = "./r06solve" if os.path.exists("./r06solve") else "./r06solve.exe"
-    proc = subprocess.run([exe], input="\n".join(lines) + "\n", capture_output=True, text=True, check=True)
-    out = proc.stdout.split()
+    if jobs:
+        proc = subprocess.run([exe], input="\n".join(lines) + "\n", capture_output=True, text=True, check=True)
+        out = proc.stdout.split()
+    else:
+        out = []
     if len(out) != len(jobs):
         raise RuntimeError("r06solve returned %d tokens for %d jobs" % (len(out), len(jobs)))
     bad_tok = [r for r in out if r not in ("0", "1")]
@@ -133,6 +155,8 @@ def main():
             if kind == "full":
                 rec["ok_full_sigs"].add(sig)
             if rec["code"] != (2 if k == 0 else 1): contradictions += 1
+    if contradictions:
+        raise RuntimeError("mirror contradictions with oracle: %d" % contradictions)
 
     def tally(sel):
         c = Counter(); o = Counter()
@@ -161,14 +185,13 @@ def main():
                nongeo_gamma_preserved=nongeo_gamma_preserved, nongeo_gamma_violated=nongeo_gamma_violated,
                all=tally(lambda r: True),
                by_rank={rk: tally(lambda r, rk=rk: r["rank"] == rk) for rk in range(8)})
-    json.dump(res, open("../data/r06_sym.json", "w"), indent=1)
+    with open("../data/r06_sym.json", "w") as fp:
+        json.dump(res, fp, indent=1)
     print(json.dumps(res["all"], indent=1))
     for rk in range(8):
         p = res["by_rank"][rk]["positions"]
         print(rk, {k: p.get(k, 0) for k in ("positions", "any_key_symmetry", "any_full_symmetry", "decided_by_full_symmetry", "decided_by_rot180", "decided_nongeometric", "any_T8_reachable_symmetry", "decided_only_via_T8")})
     print("max_key_involutions", max_candidates, "cap_hit", cap_hit, "nongeo_gamma_preserved", nongeo_gamma_preserved, "contradictions", contradictions)
-    if contradictions:
-        raise RuntimeError("mirror contradictions with oracle: %d" % contradictions)
 
 
 if __name__ == "__main__":
